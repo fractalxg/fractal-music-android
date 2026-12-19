@@ -13,7 +13,11 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.automirrored.filled.List as ListIcon
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.text.font.FontWeight
@@ -42,9 +46,11 @@ class MainActivity:ComponentActivity(){
         var message by remember { mutableStateOf("") }
         var busy by remember { mutableStateOf(false) }
         var release by remember { mutableStateOf<Release?>(null) }
-        var settings by remember { mutableStateOf(false) }
-        var tab by remember { mutableIntStateOf(0) }
-        var days by remember { mutableIntStateOf(0) }
+        var page by rememberSaveable { mutableIntStateOf(0) }
+        val settings=page==4
+        androidx.activity.compose.BackHandler(page!=0){page=0}
+        var tab by rememberSaveable { mutableIntStateOf(0) }
+        var days by rememberSaveable { mutableIntStateOf(0) }
         val importFile:(Uri?)->Unit={ uri ->
             if(uri!=null) scope.launch {
                 busy=true
@@ -67,33 +73,81 @@ class MainActivity:ComponentActivity(){
                 .onFailure { if(manual) message="Não foi possível consultar a versão" }
         }
         LaunchedEffect(Unit){ if(!BuildConfig.DEBUG) checkVersion(false) }
-        val rows=remember(history,days){
-            val cutoff=Instant.now().epochSecond-days*86400L
-            history.filter { days==0 || it.time>=cutoff }
-        }
-        val rankings=remember(rows,tab){
-            if(tab>=3) return@remember emptyList<Map.Entry<String,Int>>()
-            rows.filter { tab!=2 || it.album.isNotBlank() }.groupingBy {
-                when(tab){
-                    0 -> it.artist
-                    1 -> it.title+" · "+it.artist
-                    else -> it.album+" · "+it.artist
+        val backup=rememberLauncherForActivityResult(CreateDocument("application/json")){ uri ->
+            if(uri!=null) scope.launch {
+                busy=true
+                message="Salvando backup…"
+                message=withContext(Dispatchers.IO){
+                    runCatching {
+                        val snapshot=db.library().snapshot()
+                        val labels=getSharedPreferences("genres",0).all.mapValues { it.value.toString() }
+                        requireNotNull(contentResolver.openOutputStream(uri,"wt")).bufferedWriter().use {
+                            writeBackup(snapshot,labels,it)
+                        }
+                        "Backup salvo • ${snapshot.size} reproduções"
+                    }.getOrDefault("Não foi possível salvar. Descarte a cópia incompleta e tente novamente.")
                 }
-            }.eachCount().entries.sortedByDescending { it.value }
-        }
-        Column(Modifier.safeDrawingPadding().padding(horizontal=18.dp)){
-            Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){
-                Text("Fractal Music",fontWeight=FontWeight.Bold,fontSize=24.sp,modifier=Modifier.padding(vertical=10.dp))
-                TextButton({settings=!settings}){Text(if(settings)"Voltar" else "Configurações")}
+                busy=false
             }
-            if(message.isNotBlank()) Text(message,color=mint)
-            LazyColumn(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(10.dp)){
-                item { NowPlaying { settings=true } }
-                item {
+        }
+        val restore=rememberLauncherForActivityResult(GetContent()){ uri ->
+            if(uri!=null) scope.launch {
+                busy=true
+                message="Restaurando backup…"
+                message=withContext(Dispatchers.IO){
+                    runCatching {
+                        val result=requireNotNull(contentResolver.openInputStream(uri)).bufferedReader().use { db.restoreBackup(it) }
+                        val prefs=getSharedPreferences("genres",0)
+                        val edit=prefs.edit()
+                        result.genres.forEach { (name,value) -> if(prefs.getString(name,"").isNullOrBlank()) edit.putString(name,value) }
+                        if(edit.commit()) "Restaurado • ${result.added} novas reproduções"
+                        else "Histórico recuperado. Tente restaurar os gêneros novamente."
+                    }.getOrDefault("Falha na restauração. Selecione um backup JSON do Fractal Music.")
+                }
+                busy=false
+            }
+        }
+        var today by remember { mutableStateOf(LocalDate.now()) }
+        LaunchedEffect(Unit){while(true){delay(60000);today=LocalDate.now()}}
+        val zone=ZoneId.systemDefault()
+        val stats by produceState(statistics(emptyList(),days,today,zone),history,days,today,zone){
+            value=withContext(Dispatchers.Default){ statistics(history,days,today,zone) }
+        }
+        val rows=stats.rows
+        val category=if(page==1 && tab<3) tab else -1
+        val chart by produceState(emptyList<Map.Entry<String,Int>>(),rows,category){
+            value=emptyList()
+            if(category>=0) value=withContext(Dispatchers.Default){
+                rows.filter { category!=2 || it.album.isNotBlank() }.groupingBy {
+                    when(category){
+                        0 -> it.artist
+                        1 -> it.title+" · "+it.artist
+                        else -> it.album+" · "+it.artist
+                    }
+                }.eachCount().entries.sortedByDescending { it.value }
+            }
+        }
+        val rankings=chart
+        Column(Modifier.fillMaxSize().safeDrawingPadding()){
+            Row(Modifier.fillMaxWidth().padding(horizontal=16.dp),horizontalArrangement=Arrangement.SpaceBetween){
+                Text("Fractal Music",fontWeight=FontWeight.Bold,fontSize=24.sp,modifier=Modifier.padding(vertical=10.dp))
+                TextButton({page=if(settings)0 else 4}){Text(if(settings)"Início" else "Ajustes")}
+            }
+            if(message.isNotBlank()) Text(message,color=mint,modifier=Modifier.padding(horizontal=16.dp).clickable { if(!busy) message="" })
+            val scroll=rememberLazyListState()
+            LaunchedEffect(page,tab,days){scroll.scrollToItem(0)}
+            LazyColumn(Modifier.weight(1f),state=scroll,contentPadding=PaddingValues(horizontal=16.dp,vertical=8.dp),verticalArrangement=Arrangement.spacedBy(10.dp)){
+                if(page==0) item { NowPlaying { page=4 } }
+                if(!settings) item {
+                    Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(8.dp)){
+                        for(n in listOf(0,7,30,90,180,365)) FilterChip(days==n,{days=n},{Text(if(n==0)"Tudo" else "$n d")})
+                    }
+                }
+                if(page==0) item {
                     Column(Modifier.fillMaxWidth().background(Brush.linearGradient(listOf(mint,Color(0xFF88A8F6))),RoundedCornerShape(24.dp)).padding(22.dp)){
                         Text(if(days==0)"TODO O HISTÓRICO" else "ÚLTIMOS $days DIAS",color=night,letterSpacing=2.sp,fontSize=11.sp)
                         Text("%,d".format(rows.size),color=night,fontSize=46.sp,fontWeight=FontWeight.Black)
-                        Text("reproduções  /  "+remember(rows){rows.map { it.artist }.distinct().size}+" artistas",color=night)
+                        Text("reproduções  /  "+stats.artists+" artistas",color=night)
                     }
                 }
                 if(settings || history.isEmpty()) item{
@@ -101,6 +155,13 @@ class MainActivity:ComponentActivity(){
                 }
                 if(settings){
                     item {
+                        Text("Backup manual",fontSize=21.sp)
+                        Text("Salva histórico e gêneros em JSON sem senha. Restaurar mantém os registros e classificações atuais.")
+                        Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){
+                            OutlinedButton({backup.launch("Fractal-Music-$today.json")},enabled=!busy){Text("Salvar backup")}
+                            OutlinedButton({restore.launch("*/*")},enabled=!busy){Text("Restaurar")}
+                        }
+                        Spacer(Modifier.height(16.dp))
                         Text("Registro automático",fontSize=21.sp)
                         Text("Escolha os players e autorize o acesso às notificações. O app consulta as sessões de mídia e salva o histórico neste celular.")
                         TextButton({startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))}){Text("Acesso às notificações")}
@@ -114,18 +175,25 @@ class MainActivity:ComponentActivity(){
                         }
                         if(!BuildConfig.DEBUG) OutlinedButton({scope.launch { checkVersion(true) }}){Text("Verificar atualizações")}
                     }
-                } else if(history.isNotEmpty()){
-                    item {
-                        Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){
-                            for(n in listOf(0,7,30,365)) FilterChip(days==n,{days=n},{Text(if(n==0)"Tudo" else "$n d")})
-                        }
+                } else if(rows.isEmpty()){
+                    item { Text("Nenhuma reprodução neste período.") }
+                } else if(page==0){
+                    item { Summary(stats) }
+                    item { ActivityChart(stats) }
+                } else if(page==2){
+                    item { CalendarChart(stats) }
+                    item { Hours(stats) }
+                    item { Trend(stats) }
+                    item { GenreRing(stats) }
+                } else {
+                    if(page==1) item {
                         Row(Modifier.horizontalScroll(rememberScrollState())){
-                            listOf("Artistas","Músicas","Álbuns","Gêneros","Histórico").forEachIndexed { i,label ->
+                            listOf("Artistas","Músicas","Álbuns","Gêneros").forEachIndexed { i,label ->
                                 TextButton({tab=i}){Text(label,color=if(tab==i)mint else Color.LightGray)}
                             }
                         }
                     }
-                    if(tab==3) item { Genres(rows,history) } else if(tab==4) items(rows){ p ->
+                    if(page==1 && tab==3) item { Genres(rows,history) } else if(page==3) items(rows){ p ->
                         Text(p.title,fontWeight=FontWeight.Bold)
                         Text(p.artist+" • "+Instant.ofEpochSecond(p.time).atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("dd/MM/yy HH:mm")),color=mint)
                     } else itemsIndexed(rankings){i,entry ->
@@ -138,7 +206,7 @@ class MainActivity:ComponentActivity(){
                     }
                 }
             }
-            TextButton(enabled=release!=null && !busy,onClick={
+            if(page==0 || settings || release!=null) TextButton(enabled=release!=null && !busy,onClick={
                 val r=release ?: return@TextButton
                 scope.launch {
                     busy=true
@@ -151,6 +219,13 @@ class MainActivity:ComponentActivity(){
                     busy=false
                 }
             }){Text("v"+BuildConfig.VERSION_NAME+ (release?.let {"   •   Atualizar para "+it.name} ?: if(BuildConfig.DEBUG)" • teste" else ""))}
+            NavigationBar(Modifier.fillMaxWidth(),windowInsets=WindowInsets(0)){
+                listOf("Início","Rankings","Análises","Histórico","Ajustes").forEachIndexed { i,name ->
+                    NavigationBarItem(selected=page==i,onClick={page=i},
+                        icon={Icon(with(Icons.Filled){listOf(Home,Star,DateRange,Icons.AutoMirrored.Filled.ListIcon,Settings)[i]},null)},
+                        label={Text(name,fontSize=10.sp,maxLines=1,softWrap=false)})
+                }
+            }
         }
     }
 }

@@ -39,7 +39,7 @@ class Listener:NotificationListenerService(){
     }
 
     private fun poll(){
-        if(players.values.none { prefs.getBoolean(it,false) }) return idle("Escolha um player em Configurações")
+        if(players.values.none { prefs.getBoolean(it,false) }) return idle("Escolha um player em Ajustes")
         val active=sessions.getActiveSessions(ComponentName(this,Listener::class.java))
             .filter { prefs.getBoolean(it.packageName,false) }
             .mapNotNull { player -> player.playbackState?.let { player to it } }

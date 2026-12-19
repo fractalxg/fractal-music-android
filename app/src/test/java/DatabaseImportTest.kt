@@ -60,6 +60,23 @@ class DatabaseImportTest {
                 file.writeBytes(original)
                 assertEquals("$expected novas reproduções",load())
                 assertEquals("Este histórico já está na biblioteca.",load())
+                val extra=Play(123,"Local","Faixa","Álbum","player","id","capa")
+                val saved=db.library().snapshot()+extra
+                val labels=mapOf("Local" to "pop", "Teste" to "rock")
+                val copy=java.io.StringWriter()
+                writeBackup(saved,labels,copy)
+                val recovery=Room.inMemoryDatabaseBuilder(context,MusicDb::class.java).build()
+                try {
+                    recovery.library().save(listOf(extra))
+                    val truncated=copy.toString().dropLast(8)
+                    assertTrue(runCatching { recovery.restoreBackup(truncated.reader()) }.isFailure)
+                    assertEquals(listOf(extra),recovery.library().snapshot())
+                    val restored=recovery.restoreBackup(copy.toString().reader())
+                    assertEquals(labels,restored.genres)
+                    assertEquals(expected,restored.added)
+                    assertEquals(0,recovery.restoreBackup(copy.toString().reader()).added)
+                    assertEquals(saved.toSet(),recovery.library().snapshot().toSet())
+                } finally { recovery.close() }
                 db.openHelper.readableDatabase.query("SELECT count(*) FROM Play").use {
                     assertTrue(it.moveToFirst())
                     assertEquals(expected,it.getInt(0))

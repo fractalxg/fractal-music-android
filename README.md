@@ -5,10 +5,20 @@ Histórico musical local para Android 8 ou superior. Versão experimental.
 1. Instale o APK assinado em [Releases](https://github.com/fractalxg/fractal-music-android/releases/latest).
 2. Use **Importar JSON do Last.fm** para abrir a exportação em lista de páginas com `track` e `date.uts`. A leitura ignora itens em reprodução. O banco identifica cada registro pela combinação de segundo UTC, artista, título e álbum.
 3. Selecione o período e veja os rankings. Os créditos são preservados e álbuns vazios ficam fora do ranking de álbuns.
-4. Em **Configurações**, habilite os players desejados e conceda acesso às notificações. A permissão é ampla. O serviço consulta as sessões de mídia do Android, sem ler mensagens. O registro exige título, artista e duração superior a 30 segundos. O tempo acompanhado é aproximado e a captura pode falhar se o sistema encerrar o serviço.
+4. Em **Ajustes**, habilite os players desejados e conceda acesso às notificações. A permissão é ampla. O serviço consulta as sessões de mídia do Android, sem ler mensagens. O registro exige título, artista e duração superior a 30 segundos. O tempo acompanhado é aproximado e a captura pode falhar se o sistema encerrar o serviço.
 5. Na versão de produção, procure atualizações no rodapé ou nas configurações. O instalador do Android exige confirmação.
 
-O histórico fica no aparelho. Guarde a exportação original. Desinstalar ou limpar os dados remove a biblioteca, incluindo os registros novos. Ainda não há backup integrado ou importação CSV.
+O histórico fica no aparelho. Guarde a exportação original. Desinstalar ou limpar os dados remove a biblioteca, incluindo os registros novos. Faça backups regulares. A importação CSV ainda não está disponível.
+
+## Painel e análises
+
+Use o filtro de dias no topo para mudar o intervalo em todas as abas. Os dias seguem o fuso local e incluem hoje. A comparação usa o mesmo número de dias imediatamente anteriores. A média inclui os dias sem escutas. O tempo estimado usa 3min30 por registro e não mede a duração real.
+
+Toque nas barras diárias, nas datas do calendário e nas colunas do mapa de calor para ver contagens. Em Análises, alterne entre meses e anos e arraste o controle do gráfico. O gráfico de gêneros considera só as reproduções classificadas.
+
+## Backup manual
+
+Em **Ajustes → Salvar backup**, escolha uma pasta segura. O arquivo JSON contém o histórico, inclusive registros locais, e os gêneros. Não tem senha. Guarde uma cópia fora do celular. Em **Ajustes → Restaurar**, selecione o backup do Fractal Music. A restauração acrescenta registros ausentes e preenche gêneros em branco. Os players habilitados e as permissões do Android ficam de fora. Use o botão de importação do Last.fm apenas para exportações do Last.fm.
 
 ## Tocando agora
 
@@ -16,7 +26,7 @@ O cartão mostra o player, a faixa e o tempo acompanhado. A barra indica o progr
 
 ## Gêneros
 
-Em **Gêneros → Buscar gêneros**, o app consulta o MusicBrainz por identificador dos artistas do período, começando pelos mais ouvidos. Mantenha a aba aberta durante a busca. Você pode interromper e continuar depois. O app guarda o resultado localmente por nome de artista. Nomes sem identificador ou com identificadores conflitantes precisam de classificação manual em **Editar**. Apague o campo e salve para permitir nova consulta.
+Em **Rankings → Gêneros → Buscar gêneros**, o app consulta o MusicBrainz por identificador dos artistas do período, começando pelos mais ouvidos. Mantenha a aba aberta durante a busca. Você pode interromper e continuar depois. O app guarda o resultado localmente por nome de artista. Nomes sem identificador ou com identificadores conflitantes precisam de classificação manual em **Editar**. Apague o campo e salve para permitir nova consulta.
 
 Cada reprodução conta uma vez para o gênero com mais votos positivos do artista ou para sua escolha manual. Os percentuais consideram só reproduções classificadas. Dados de gêneros do [MusicBrainz](https://musicbrainz.org/doc/Genre).
 

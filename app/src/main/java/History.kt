@@ -101,6 +101,8 @@ fun parseHistory(input:Reader, add:(Play)->Unit) {
 }
 
 @Dao interface Library {
+    @Query("SELECT * FROM Play ORDER BY time DESC")
+    fun snapshot():List<Play>
     @Insert(onConflict=OnConflictStrategy.IGNORE)
     fun save(rows:List<Play>):List<Long>
     @Query("SELECT * FROM Play ORDER BY time DESC")
