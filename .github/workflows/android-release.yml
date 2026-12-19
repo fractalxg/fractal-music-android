@@ -1,0 +1,50 @@
+name: Android
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: android-actions/setup-android@v3
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Compilar e testar
+        run: |
+          set -eu
+          [[ "$GITHUB_REF" =~ ^refs/tags/v(0|[1-9][0-9]*)\.(0|[1-9][0-9]{0,2})\.(0|[1-9][0-9]{0,2})$ ]]
+          code=$((BASH_REMATCH[1]*1000000+BASH_REMATCH[2]*1000+BASH_REMATCH[3]))
+          ((code > 0 && code <= 2100000000))
+          sdkmanager "platforms;android-35" "build-tools;35.0.0"
+          ./gradlew :app:testDebugUnitTest :app:assembleRelease -PreleaseName="${GITHUB_REF_NAME#v}" -PreleaseCode="$code"
+      - name: Assinar e conferir certificado
+        env:
+          KEY: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+          PASS: ${{ secrets.ANDROID_STORE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          umask 077
+          store="$RUNNER_TEMP/music.p12"
+          trap 'rm -f "$store"' EXIT
+          printf '%s' "$KEY" | base64 -d > "$store"
+          tools="$ANDROID_HOME/build-tools/35.0.0"
+          apk="fractal-music-${GITHUB_REF_NAME#v}.apk"
+          "$tools/zipalign" -f 4 app/build/outputs/apk/release/app-release-unsigned.apk aligned.apk
+          "$tools/apksigner" sign --ks "$store" --ks-key-alias fractal --ks-pass env:PASS --out "$apk" aligned.apk
+          "$tools/apksigner" verify --verbose --print-certs "$apk" | tee verification.txt
+          grep -Fxi 'Signer #1 certificate SHA-256 digest: 5E066AF9B033A119387DE6D6D916DBD1B2C9650A2343C0EE0C614EEAD91E6EFC' verification.txt
+      - name: Publicar
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" "fractal-music-${GITHUB_REF_NAME#v}.apk" --verify-tag --generate-notes
