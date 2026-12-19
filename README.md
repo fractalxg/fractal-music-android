@@ -16,13 +16,19 @@ Use o filtro de dias no topo para mudar o intervalo em todas as abas. Os dias se
 
 Toque nas barras diárias, nas datas do calendário e nas colunas do mapa de calor para ver contagens. Em Análises, alterne entre meses e anos e arraste o controle do gráfico. O gráfico de gêneros considera só as reproduções classificadas.
 
+## Pesquisa e imagens
+
+Use a lupa para buscar artistas, músicas e álbuns em todo o histórico, com ou sem acentos. Toque em um resultado, posição do ranking ou registro do histórico para ver primeira e última escuta, evolução e itens relacionados. Os detalhes usam a biblioteca completa mesmo se o ranking estiver filtrado.
+
+As capas vêm dos endereços do Last.fm disponíveis na exportação. Em **Ajustes → Carregar imagens online** você pode desativar as requisições de imagem. Na página do artista, **Buscar foto** consulta MusicBrainz pelo identificador do artista e procura uma imagem no Wikidata e Wikimedia Commons. Consulte os créditos e a licença na página de origem. Se o identificador estiver ausente ou for ambíguo, use **Escolher foto**. A cópia fica no armazenamento privado do app. As fotos personalizadas e as escolhas de retratos não são incluídas no backup JSON.
+
 ## Backup manual
 
 Em **Ajustes → Salvar backup**, escolha uma pasta segura. O arquivo JSON contém o histórico, inclusive registros locais, e os gêneros. Não tem senha. Guarde uma cópia fora do celular. Em **Ajustes → Restaurar**, selecione o backup do Fractal Music. A restauração acrescenta registros ausentes e preenche gêneros em branco. Os players habilitados e as permissões do Android ficam de fora. Use o botão de importação do Last.fm apenas para exportações do Last.fm.
 
 ## Tocando agora
 
-O cartão mostra o player, a faixa e o tempo acompanhado. A barra indica o progresso até o registro, não a posição da faixa. A meta é metade da duração ou quatro minutos, o que ocorrer primeiro. O serviço verifica a sessão a cada segundo. Pausas e espera por dados não somam tempo. A confirmação aparece após a gravação local.
+O cartão fica fixo nas cinco abas, mesmo durante a rolagem. Toque nele para expandir ou recolher. Ele mostra o player, a faixa e o tempo acompanhado. A barra indica o progresso até o registro, não a posição da faixa. A meta é metade da duração ou quatro minutos, o que ocorrer primeiro. O serviço verifica a sessão a cada segundo. Pausas e espera por dados não somam tempo. A confirmação aparece após a gravação local.
 
 ## Gêneros
 

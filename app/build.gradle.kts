@@ -5,6 +5,7 @@ plugins {
     id("org.jetbrains.kotlin.kapt") version "2.0.21"
 }
 android {
+    testOptions.unitTests.isIncludeAndroidResources = true
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
     kotlinOptions { jvmTarget = "17" }
     namespace = "io.github.fractalxg.music"
@@ -14,19 +15,21 @@ android {
         applicationId = "io.github.fractalxg.music"
         minSdk = 26
         targetSdk = 35
-        versionName = providers.gradleProperty("releaseName").orElse("0.3.0").get()
+        versionName = providers.gradleProperty("releaseName").orElse("0.4.0").get()
         versionCode = providers.gradleProperty("releaseCode").orElse("1").get().toInt()
     }
     buildTypes { getByName("debug") { applicationIdSuffix = ".debug" } }
     buildFeatures { compose = true; buildConfig = true }
 }
 dependencies {
+    implementation("io.coil-kt:coil-compose:2.7.0")
     implementation("androidx.activity:activity-compose:1.9.3")
     implementation("androidx.compose.material3:material3:1.3.1")
     implementation("androidx.room:room-ktx:2.6.1")
     kapt("androidx.room:room-compiler:2.6.1")
     implementation("com.google.code.gson:gson:2.11.0")
     testImplementation("org.robolectric:robolectric:4.14.1")
+    testImplementation("androidx.compose.ui:ui-test-junit4:1.7.5")
     testImplementation("junit:junit:4.13.2")
 }
 tasks.withType<Test>().configureEach {

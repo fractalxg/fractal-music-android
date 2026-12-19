@@ -115,29 +115,40 @@ class MainActivity:ComponentActivity(){
         }
         val rows=stats.rows
         val category=if(page==1 && tab<3) tab else -1
-        val chart by produceState(emptyList<Map.Entry<String,Int>>(),rows,category){
+        val chart by produceState(emptyList<Entry>(),rows,category){
             value=emptyList()
-            if(category>=0) value=withContext(Dispatchers.Default){
-                rows.filter { category!=2 || it.album.isNotBlank() }.groupingBy {
-                    when(category){
-                        0 -> it.artist
-                        1 -> it.title+" · "+it.artist
-                        else -> it.album+" · "+it.artist
-                    }
-                }.eachCount().entries.sortedByDescending { it.value }
-            }
+            if(category>=0) value=withContext(Dispatchers.Default){rank(rows,Kind.entries[category])}
         }
         val rankings=chart
+        val catalog by produceState(remember { Catalog(emptyList()) },history){
+            value=withContext(Dispatchers.Default){Catalog(history)}
+        }
+        var explore by remember { mutableStateOf(false) }
+        var initial by remember { mutableStateOf<Ref?>(null) }
+        val open:(Ref)->Unit={initial=it;explore=true}
+        val photos=remember { getSharedPreferences("portraits",0) }
+        var portraits by remember { mutableStateOf(photos.all.mapValues { it.value.toString() }) }
+        val options=remember { getSharedPreferences("options",0) }
+        var images by remember { mutableStateOf(options.getBoolean("art",true)) }
+        CompositionLocalProvider(Portraits provides portraits,LoadImages provides images){
+        if(explore) Explore(catalog,initial,{artist,file ->
+            val previous=portraits[artist]
+            photos.edit().putString(artist,file).apply()
+            portraits=photos.all.mapValues { it.value.toString() }
+            if(previous!=null && isPrivatePhoto(previous) && previous!=file) java.io.File(filesDir,previous).delete()
+        },{explore=false})
         Column(Modifier.fillMaxSize().safeDrawingPadding()){
             Row(Modifier.fillMaxWidth().padding(horizontal=16.dp),horizontalArrangement=Arrangement.SpaceBetween){
                 Text("Fractal Music",fontWeight=FontWeight.Bold,fontSize=24.sp,modifier=Modifier.padding(vertical=10.dp))
-                TextButton({page=if(settings)0 else 4}){Text(if(settings)"Início" else "Ajustes")}
+                IconButton({initial=null;explore=true}){Icon(Icons.Filled.Search,"Pesquisar biblioteca",tint=mint)}
             }
             if(message.isNotBlank()) Text(message,color=mint,modifier=Modifier.padding(horizontal=16.dp).clickable { if(!busy) message="" })
+            Box(Modifier.fillMaxWidth().padding(horizontal=16.dp)){
+                NowPlaying(catalog,page){ page=4 }
+            }
             val scroll=rememberLazyListState()
             LaunchedEffect(page,tab,days){scroll.scrollToItem(0)}
             LazyColumn(Modifier.weight(1f),state=scroll,contentPadding=PaddingValues(horizontal=16.dp,vertical=8.dp),verticalArrangement=Arrangement.spacedBy(10.dp)){
-                if(page==0) item { NowPlaying { page=4 } }
                 if(!settings) item {
                     Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(8.dp)){
                         for(n in listOf(0,7,30,90,180,365)) FilterChip(days==n,{days=n},{Text(if(n==0)"Tudo" else "$n d")})
@@ -155,6 +166,13 @@ class MainActivity:ComponentActivity(){
                 }
                 if(settings){
                     item {
+                        Text("Imagens",fontSize=21.sp)
+                        Row(verticalAlignment=androidx.compose.ui.Alignment.CenterVertically){
+                            Text("Carregar imagens online",Modifier.weight(1f))
+                            Switch(images,{images=it;options.edit().putBoolean("art",it).apply()})
+                        }
+                        Text("Capas do Last.fm e fotos do Wikimedia Commons. Fotos escolhidas no celular ficam fora do backup.",fontSize=13.sp)
+                        Spacer(Modifier.height(16.dp))
                         Text("Backup manual",fontSize=21.sp)
                         Text("Salva histórico e gêneros em JSON sem senha. Restaurar mantém os registros e classificações atuais.")
                         Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){
@@ -194,15 +212,11 @@ class MainActivity:ComponentActivity(){
                         }
                     }
                     if(page==1 && tab==3) item { Genres(rows,history) } else if(page==3) items(rows){ p ->
-                        Text(p.title,fontWeight=FontWeight.Bold)
-                        Text(p.artist+" • "+Instant.ofEpochSecond(p.time).atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("dd/MM/yy HH:mm")),color=mint)
+                        EntryRow(Entry(p.ref(Kind.SONG),0),catalog,open,
+                            subtitle=p.artist+" • "+atTime(p.time),cover=catalog.cover(p))
                     } else itemsIndexed(rankings){i,entry ->
-                        Row(Modifier.fillMaxWidth()){
-                            Text("%02d".format(i+1),color=mint,modifier=Modifier.width(42.dp))
-                            Text(entry.key,Modifier.weight(1f))
-                            Text(entry.value.toString(),fontWeight=FontWeight.Bold)
-                        }
-                        LinearProgressIndicator(progress={entry.value.toFloat()/rankings.first().value},modifier=Modifier.fillMaxWidth().padding(top=6.dp))
+                        EntryRow(entry,catalog,open,position=i+1)
+                        LinearProgressIndicator(progress={entry.count.toFloat()/rankings.first().count},modifier=Modifier.fillMaxWidth().padding(top=6.dp))
                     }
                 }
             }
@@ -227,5 +241,6 @@ class MainActivity:ComponentActivity(){
                 }
             }
         }
+    }
     }
 }
