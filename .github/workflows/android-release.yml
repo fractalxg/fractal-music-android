@@ -18,7 +18,6 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
-      - uses: android-actions/setup-android@v3
       - uses: gradle/actions/setup-gradle@v4
       - name: Compilar e testar
         run: |
@@ -26,7 +25,6 @@ jobs:
           [[ "$GITHUB_REF" =~ ^refs/tags/v(0|[1-9][0-9]*)\.(0|[1-9][0-9]{0,2})\.(0|[1-9][0-9]{0,2})$ ]]
           code=$((BASH_REMATCH[1]*1000000+BASH_REMATCH[2]*1000+BASH_REMATCH[3]))
           ((code > 0 && code <= 2100000000))
-          sdkmanager "platforms;android-35" "build-tools;35.0.0"
           ./gradlew :app:testDebugUnitTest :app:assembleRelease -PreleaseName="${GITHUB_REF_NAME#v}" -PreleaseCode="$code"
       - name: Assinar e conferir certificado
         env:
