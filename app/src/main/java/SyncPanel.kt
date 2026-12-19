@@ -33,15 +33,46 @@ import androidx.compose.ui.unit.dp
             Text("Pesquisa em segundo plano",Modifier.weight(1f),style=MaterialTheme.typography.titleMedium)
             Switch(enabled,{ctx.setMetadataEnabled(it)})
         }
-        Text("O MusicBrainz recebe o nome ou identificador do artista. Com imagens online, também recebe títulos de álbuns ou faixas sem capa. O app consulta Cover Art Archive, Wikidata e Wikimedia Commons.",style=MaterialTheme.typography.bodySmall)
-        Text(state["status"] as? String ?: "Aguardando pesquisa automática",color=MaterialTheme.colorScheme.primary)
-        if(enabled && ctx.coversEnabled()) Text(state["covers"] as? String ?: "Verificando capas…")
+        Text("Gêneros e identificação • MusicBrainz recebe nomes ou IDs dos artistas.",style=MaterialTheme.typography.bodySmall)
+        if(ctx.getSharedPreferences("options",0).getBoolean("art",true))
+            Text("Fotos • Wikidata e Wikimedia Commons",style=MaterialTheme.typography.bodySmall)
+        if(enabled) QueueStatus(state,"status")
+        if(ctx.getSharedPreferences("options",0).getBoolean("art",true)){
+            Text("Capas • Last.fm pelos links do histórico. Para capas ausentes, o MusicBrainz recebe artista e título e o Cover Art Archive fornece a imagem.",style=MaterialTheme.typography.bodySmall)
+            if(enabled) QueueStatus(state,"covers")
+        }
         if(enabled) OutlinedButton({
             ctx.getSharedPreferences("checked",0).edit().clear().apply()
             ctx.getSharedPreferences("coverMisses",0).edit().clear().apply()
+            ctx.getSharedPreferences("coverErrors",0).edit().clear().apply()
             ctx.getSharedPreferences("lookupFailures",0).edit().clear().apply()
             ctx.syncPrefs().edit().putString("status","Verificando pendências…").apply()
-            ctx.scheduleMetadata()
+            ctx.scheduleMetadata(restart=true)
         }){ Text("Verificar pendências") }
     }
+}
+
+fun SharedPreferences.progress(key:String,text:String,done:Int,total:Int){
+    edit().putString(key,text).putInt(key+"Done",done).putInt(key+"Total",total)
+        .putLong(key+"Time",System.currentTimeMillis()).apply()
+}
+
+@Composable fun activeProgress(state:Map<String,*>,key:String):Boolean {
+    val stamp=state[key+"Time"] as? Long ?: 0L
+    val now by produceState(System.currentTimeMillis(),stamp){
+        value=System.currentTimeMillis()
+        kotlinx.coroutines.delay((stamp+60000-value).coerceIn(0L,60000L))
+        value=System.currentTimeMillis()
+    }
+    return (state[key+"Done"] as? Int ?: -1)>=0 && now-stamp<60000
+}
+
+@Composable private fun QueueStatus(state:Map<String,*>,key:String){
+    val done=state[key+"Done"] as? Int ?: -1
+    val total=state[key+"Total"] as? Int ?: 0
+    if(activeProgress(state,key) && total>0){
+        Text("${state[key]} • $done/$total no lote",style=MaterialTheme.typography.bodySmall)
+        LinearProgressIndicator(progress={done.toFloat()/total},modifier=Modifier.fillMaxWidth())
+    } else Text(if(done>=0) "Aguardando retomada" else state[key] as? String ?: "Aguardando pesquisa",
+        color=MaterialTheme.colorScheme.primary)
 }

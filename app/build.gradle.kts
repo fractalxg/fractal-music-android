@@ -15,7 +15,7 @@ android {
         applicationId = "io.github.fractalxg.music"
         minSdk = 26
         targetSdk = 35
-        versionName = providers.gradleProperty("releaseName").orElse("0.4.3").get()
+        versionName = providers.gradleProperty("releaseName").orElse("0.4.4").get()
         versionCode = providers.gradleProperty("releaseCode").orElse("1").get().toInt()
     }
     buildTypes { getByName("debug") { applicationIdSuffix = ".debug" } }

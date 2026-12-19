@@ -20,6 +20,16 @@ class CatalogTest {
         assertTrue(mosaic(listOf(other),all).isEmpty())
     }
 
+    @Test fun tiedAlbumsKeepOrderAcrossPeriodChanges(){
+        val second=p.copy(album="Outro",cover=url.replace("a".repeat(32),"b".repeat(32)))
+        val both=listOf(p,second)
+        val all=Catalog(both)
+        val expected=mosaic(both,all)
+        assertEquals(2,expected.size)
+        assertEquals(second.cover,mosaic(listOf(second),all).single().url)
+        assertEquals(expected,mosaic(both.reversed(),all))
+        assertNull(all.cover(recent.copy(album="Terceiro")))
+    }
     @Test fun findAcrossCredits(){
         assertEquals(2,catalog.search("coracao",null).size)
         assertEquals(2,catalog.search("  BANDA coração ",Kind.SONG).single().count)

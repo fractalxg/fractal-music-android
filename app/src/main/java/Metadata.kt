@@ -10,15 +10,15 @@ import java.util.concurrent.TimeUnit
 private const val QUEUE="artist-metadata"
 fun Context.syncPrefs()=getSharedPreferences("metadata",0)
 
-fun Context.scheduleMetadata(append:Boolean=false,waitSeconds:Long=0){
-    if(!append) scheduleCovers()
+fun Context.scheduleMetadata(append:Boolean=false,waitSeconds:Long=0,restart:Boolean=false){
+    if(!append) scheduleCovers(restart=restart)
     if(!syncPrefs().getBoolean("enabled",true)) return
     val request=OneTimeWorkRequestBuilder<MetadataWorker>()
         .setInitialDelay(waitSeconds,TimeUnit.SECONDS)
         .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
-        .setBackoffCriteria(BackoffPolicy.EXPONENTIAL,30,TimeUnit.SECONDS).build()
+        .setBackoffCriteria(BackoffPolicy.LINEAR,30,TimeUnit.SECONDS).build()
     WorkManager.getInstance(this).enqueueUniqueWork(QUEUE,
-        if(append) ExistingWorkPolicy.APPEND_OR_REPLACE else ExistingWorkPolicy.KEEP,request)
+        if(restart) ExistingWorkPolicy.REPLACE else if(append) ExistingWorkPolicy.APPEND_OR_REPLACE else ExistingWorkPolicy.KEEP,request)
 }
 
 fun Context.setMetadataEnabled(on:Boolean){
@@ -52,7 +52,7 @@ class MetadataWorker(context:Context,params:WorkerParameters):CoroutineWorker(co
     private val errors=ctx.getSharedPreferences("lookupFailures",0)
     private fun enabled()=state.getBoolean("enabled",true) && !isStopped
     private fun images()=options.getBoolean("art",true)
-    private fun status(text:String){ if(enabled()) state.edit().putString("status",text).apply() }
+    private fun status(text:String){ if(enabled()) state.progress("status",text,-1,0) }
     private fun remaining():List<ArtistTask>{
         val artists=MusicDb.get(ctx).library().artists()
         return pendingArtists(artists,genres.all.keys,photos.all.keys+misses.all.keys,checked.all,images())
@@ -90,12 +90,13 @@ class MetadataWorker(context:Context,params:WorkerParameters):CoroutineWorker(co
     }
     override suspend fun doWork():Result=withContext(Dispatchers.IO){
         if(!enabled()) return@withContext Result.success()
-        val pending=remaining()
+        val pending=remaining().sortedBy { errors.getInt(it.artist,0) }
         val start=android.os.SystemClock.elapsedRealtime()
         for((i,a) in pending.take(24).withIndex()){
             if(!enabled()) return@withContext Result.success()
             if(android.os.SystemClock.elapsedRealtime()-start>180000) break
-            status("${pending.size-i} artistas na fila • ${a.artist}")
+            state.progress("status","${pending.size-i} artistas na fila • ${a.artist}",i,minOf(pending.size,24))
+            state.edit().putString("artist",a.artist).apply()
             try {
                 process(a)
                 errors.edit().remove(a.artist).apply()
@@ -107,9 +108,11 @@ class MetadataWorker(context:Context,params:WorkerParameters):CoroutineWorker(co
                     checked.edit().putString(a.artist,a.known).apply()
                     continue
                 }
-                status("Serviço indisponível • retomada automática")
-                if(i>0 && enabled()){
-                    ctx.scheduleMetadata(true,30)
+                if(e !is Throttled && i>0) continue
+                val wait=(e as? Throttled)?.seconds ?: 30L
+                status("Pesquisa de artistas em espera • nova tentativa em pelo menos ${wait}s")
+                if((i>0 || runAttemptCount>0 || wait!=30L) && enabled()){
+                    ctx.scheduleMetadata(true,wait)
                     return@withContext Result.success()
                 }
                 return@withContext Result.retry()

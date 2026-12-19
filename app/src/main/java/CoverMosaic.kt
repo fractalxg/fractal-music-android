@@ -26,28 +26,26 @@ fun mosaic(rows:List<Play>,catalog:Catalog):List<Tile>{
         byImage[key]=if(previous==null) Tile(url,target,1,p.time)
             else previous.copy(plays=previous.plays+1,latest=maxOf(previous.latest,p.time))
     }
-    return byImage.values.sortedWith(compareByDescending<Tile> { it.plays }.thenByDescending { it.latest })
+    return byImage.values.sortedWith(compareByDescending<Tile> { it.plays }.thenByDescending { it.latest }.thenBy { it.url })
 }
 
 @Composable
 fun CoverMosaic(rows:List<Play>,catalog:Catalog,open:(Ref)->Unit){
-    val tiles by produceState(emptyList<Tile>(),rows,catalog){
+    val visible by produceState(emptyList<Tile>(),rows,catalog){
         value=withContext(Dispatchers.Default){mosaic(rows,catalog)}
     }
-    val missing=remember(tiles){mutableStateMapOf<String,Boolean>()}
-    val visible by remember(tiles){derivedStateOf { tiles.filterNot { missing.containsKey(it.url) } }}
     if(visible.isEmpty()) return
     BoxWithConstraints(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Color(0xFF1C232C)).padding(6.dp)){
         val lines=if(visible.size>=8) 2 else 1
         val columns=if(visible.size<=4) visible.size.toFloat() else if(visible.size==8) 4f else 3.65f
         val side=((maxWidth-4.dp*(columns-1f))/columns).coerceAtMost(160.dp)
-        LazyHorizontalGrid(rows=GridCells.Fixed(lines),
+        LazyHorizontalGrid(state=remember { LazyGridState() },rows=GridCells.Fixed(lines),
             modifier=Modifier.height(side*lines+4.dp*(lines-1)).fillMaxWidth(),
             horizontalArrangement=Arrangement.spacedBy(4.dp,androidx.compose.ui.Alignment.CenterHorizontally),
             verticalArrangement=Arrangement.spacedBy(4.dp)){
             items(visible,key={it.url}){ tile ->
                 AsyncImage(model=tile.url,contentDescription="${tile.ref.name} · ${tile.ref.artist}",
-                    contentScale=ContentScale.Crop,onError={missing[tile.url]=true},
+                    contentScale=ContentScale.Crop,error=androidx.compose.ui.res.painterResource(android.R.drawable.ic_media_play),
                     modifier=Modifier.size(side).clip(RoundedCornerShape(7.dp))
                         .background(Color(0xFF29333F)).clickable {open(tile.ref)})
             }

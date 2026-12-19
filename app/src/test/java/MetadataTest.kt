@@ -32,7 +32,7 @@ class MetadataTest {
         val genres=ctx.getSharedPreferences("genres",0)
         val photos=ctx.getSharedPreferences("portraits",0)
         val calls=mutableListOf<String>()
-        fun worker()=TestListenableWorkerBuilder<MetadataWorker>(ctx).build().apply {
+        fun worker()=TestListenableWorkerBuilder<MetadataWorker>(ctx).setRunAttemptCount(0).build().apply {
             findArtist={ name -> calls.add(name); this@MetadataTest.id }
             getArtist={ json("""{"genres":[{"name":"Rock","count":1}],"relations":[{"type":"wikidata","url":{"resource":"https://www.wikidata.org/wiki/Q42"}}]}""") }
             getPhoto={ null }

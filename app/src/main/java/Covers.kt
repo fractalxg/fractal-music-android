@@ -39,12 +39,23 @@ fun releaseId(ref:Ref,data:JsonObject,artistId:String?):String? {
     return preferred.singleOrNull()?.get("id")?.asString
 }
 
-private suspend fun searchRelease(ref:Ref,id:String?):String? {
+internal suspend fun searchReleases(refs:List<Ref>,catalog:Catalog):Map<Ref,String?> {
     fun escape(s:String)=s.trim().replace("\\","\\\\").replace("\"","\\\"")
-    if(ref.name.length>250 || ref.artist.length>200) return null
-    val query=Uri.encode("releasegroup:\"${escape(ref.name)}\" AND artist:\"${escape(ref.artist)}\"")
-    val data=musicBrainz("?query=$query&fmt=json&limit=10","release-group") ?: return null
-    return releaseId(ref,data,id)
+    val valid=refs.filter { it.name.length<=250 && it.artist.length<=200 }
+    if(valid.isEmpty()) return emptyMap()
+    val query=Uri.encode(valid.joinToString(" OR "){
+        "(releasegroup:\"${escape(it.name)}\" AND artist:\"${escape(it.artist)}\")"
+    })
+    val data=if(query.length<=1600 || valid.size==1)
+        musicBrainz("?query=$query&fmt=json&limit=100","release-group") else null
+    if(valid.size>1 && (data==null || (data["count"]?.asInt ?: 0)>100)){
+        val mid=valid.size/2
+        return searchReleases(valid.take(mid),catalog)+searchReleases(valid.drop(mid),catalog)
+    }
+    if(data==null || (data["count"]?.asInt ?: 0)>100) return emptyMap()
+    return valid.associateWith { ref ->
+        releaseId(ref,data,catalog.artistId(ref.artist)?.takeIf { it.matches(mbid) })
+    }
 }
 
 fun missingCovers(rows:List<Play>,catalog:Catalog,ignored:Set<String>):List<Ref> =
@@ -57,26 +68,30 @@ fun missingCovers(rows:List<Play>,catalog:Catalog,ignored:Set<String>):List<Ref>
 fun Context.coversEnabled()=syncPrefs().getBoolean("enabled",true) &&
     getSharedPreferences("options",0).getBoolean("art",true)
 
-fun Context.scheduleCovers(next:Boolean=false,delaySeconds:Long=0){
+fun Context.scheduleCovers(next:Boolean=false,delaySeconds:Long=0,restart:Boolean=false){
     val manager=WorkManager.getInstance(this)
     if(!coversEnabled()){manager.cancelUniqueWork(JOB);return}
     val request=OneTimeWorkRequestBuilder<CoverWorker>()
         .setInitialDelay(delaySeconds,TimeUnit.SECONDS)
         .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
         .setBackoffCriteria(BackoffPolicy.LINEAR,30,TimeUnit.SECONDS).build()
-    manager.enqueueUniqueWork(JOB,if(next) ExistingWorkPolicy.APPEND_OR_REPLACE else ExistingWorkPolicy.KEEP,request)
+    manager.enqueueUniqueWork(JOB,if(restart) ExistingWorkPolicy.REPLACE else if(next) ExistingWorkPolicy.APPEND_OR_REPLACE else ExistingWorkPolicy.KEEP,request)
 }
 
 class CoverWorker(context:Context,params:WorkerParameters):CoroutineWorker(context,params){
     private val ctx=applicationContext
+    internal var enqueueNext:(Long)->Unit={ctx.scheduleCovers(true,it)}
     internal var snapshot:()->List<Play> = { MusicDb.get(ctx).library().snapshot() }
-    internal var search:suspend (Ref,String?)->String? = ::searchRelease
+    internal var search:suspend (List<Ref>,Catalog)->Map<Ref,String?> = ::searchReleases
     internal var download:suspend (String)->Boolean={url ->
         val result=ctx.imageLoader.execute(ImageRequest.Builder(ctx).data(url).size(250)
             .addHeader("User-Agent","FractalMusic/${BuildConfig.VERSION_NAME} (https://github.com/fractalxg/fractal-music-android)").build())
         if(result is ErrorResult){
             val error=result.throwable
-            if((error as? HttpException)?.response?.code!=404) throw error
+            val response=(error as? HttpException)?.response
+            if(response?.code==429 || response?.code==503)
+                throw Throttled(response.header("Retry-After")?.toLongOrNull() ?: 30)
+            if(response?.code!=404) throw error
             false
         } else true
     }
@@ -88,36 +103,81 @@ class CoverWorker(context:Context,params:WorkerParameters):CoroutineWorker(conte
         val rows=snapshot()
         val catalog=Catalog(rows,cache.all)
         val pending=missingCovers(rows,catalog,misses.all.keys)
+        val resolved=ctx.getSharedPreferences("coverResolved",0)
+        val batch=pending.sortedBy { errors.getInt(it.coverKey(),0) }.take(24)
         val start=SystemClock.elapsedRealtime()
         var done=0
-        fun status(text:String){ctx.syncPrefs().edit().putString("covers",text).apply()}
-        for(ref in pending.take(20)){
+        var wait=0L
+        fun status(text:String,active:Boolean=false){
+            ctx.syncPrefs().progress("covers",text,if(active) done else -1,batch.size)
+        }
+        fun failed(ref:Ref){
+            val key=ref.coverKey()
+            errors.edit().putInt(key,errors.getInt(key,0)+1).apply()
+        }
+        for(group in batch.chunked(6)){
             if(!ctx.coversEnabled() || isStopped) return@withContext Result.success()
             if(SystemClock.elapsedRealtime()-start>180000L) break
-            status("Capas pendentes • ${pending.size-done}")
-            val key=ref.coverKey()
-            try {
-                val id=search(ref,catalog.artistId(ref.artist)?.takeIf { it.matches(mbid) })
-                if(id!=null && id.matches(mbid) && download(archiveCover(id))){
-                    cache.edit().putString(key,id).commit()
-                } else misses.edit().putBoolean(key,true).apply()
-            } catch(e:CancellationException){throw e}
-            catch(e:Exception){
-                val failures=errors.getInt(key,0)+1
-                errors.edit().putInt(key,failures).apply()
-                if(failures<=3 || e is Throttled){
-                    status("Capas • nova tentativa agendada")
-                    if(done==0) return@withContext Result.retry()
-                    ctx.scheduleCovers(true,30)
-                    return@withContext Result.success()
+            val unknown=group.filterNot { resolved.contains(it.coverKey()) }
+            if(unknown.isNotEmpty()){
+                status("MusicBrainz • ${pending.size-done} capas pendentes",true)
+                try {
+                    val ids=search(unknown,catalog)
+                    for(ref in unknown){
+                        val id=ids[ref]
+                        if(id!=null && id.matches(mbid)) resolved.edit().putString(ref.coverKey(),id).apply()
+                        else {
+                            misses.edit().putBoolean(ref.coverKey(),true).apply()
+                            done++
+                        }
+                    }
+                } catch(e:CancellationException){throw e}
+                catch(e:Exception){
+                    unknown.forEach(::failed)
+                    wait=(e as? Throttled)?.seconds ?: 30
+                    break
                 }
-                misses.edit().putBoolean(key,true).apply()
             }
-            errors.edit().remove(key).apply()
-            done++
+            for(chunk in group.filter { resolved.contains(it.coverKey()) }.chunked(3)){
+                if(!ctx.coversEnabled() || isStopped) return@withContext Result.success()
+                status("Cover Art Archive • ${pending.size-done} capas pendentes",true)
+                val results=chunk.map { ref -> async {
+                    val id=resolved.getString(ref.coverKey(),null)!!
+                    val result=try { kotlin.Result.success(download(archiveCover(id))) }
+                        catch(e:CancellationException){throw e}
+                        catch(e:Exception){kotlin.Result.failure<Boolean>(e)}
+                    Triple(ref,id,result)
+                } }.awaitAll()
+                val saved=cache.edit()
+                for((ref,id,result) in results){
+                    val key=ref.coverKey()
+                    val error=result.exceptionOrNull()
+                    if(error!=null){
+                        failed(ref)
+                        if(error is Throttled) wait=maxOf(wait,error.seconds)
+                        else if(errors.getInt(key,0)>=4){
+                            misses.edit().putBoolean(key,true).apply()
+                            done++
+                        }
+                        continue
+                    }
+                    if(result.getOrThrow()) saved.putString(key,id)
+                    else misses.edit().putBoolean(key,true).apply()
+                    errors.edit().remove(key).apply()
+                    done++
+                }
+                saved.commit()
+                if(wait>0) break
+            }
+            if(wait>0) break
         }
-        if(pending.size>done) ctx.scheduleCovers(true)
-        else status("Busca de capas concluída")
+        if(done==pending.size) status("Busca de capas concluída")
+        else {
+            if(done==0 && wait==0L) wait=30
+            status("${pending.size-done} capas na fila • "+if(wait>0)"nova tentativa em pelo menos ${wait}s" else "próximo lote")
+            if(done==0 && runAttemptCount==0 && wait==30L) return@withContext Result.retry()
+            enqueueNext(wait)
+        }
         Result.success()
     }
 }

@@ -32,7 +32,9 @@ private val night=Color(0xFF101419)
 class MainActivity:ComponentActivity(){
     override fun onCreate(state:Bundle?){
         super.onCreate(state)
-        scheduleMetadata()
+        val restart=!syncPrefs().getBoolean("batch044",false)
+        scheduleMetadata(restart=restart)
+        if(restart) syncPrefs().edit().putBoolean("batch044",true).apply()
         setContent {
             MaterialTheme(colorScheme=darkColorScheme(primary=mint,background=night)){
                 Surface(Modifier.fillMaxSize()){ Dashboard() }
@@ -51,7 +53,7 @@ class MainActivity:ComponentActivity(){
         val settings=page==4
         androidx.activity.compose.BackHandler(page!=0){page=0}
         var tab by rememberSaveable { mutableIntStateOf(0) }
-        var days by rememberSaveable { mutableIntStateOf(0) }
+        var days by rememberSaveable { mutableIntStateOf(LAST_24_HOURS) }
         val importFile:(Uri?)->Unit={ uri ->
             if(uri!=null) scope.launch {
                 busy=true
@@ -115,19 +117,19 @@ class MainActivity:ComponentActivity(){
         var today by remember { mutableStateOf(LocalDate.now()) }
         LaunchedEffect(Unit){while(true){delay(60000);today=LocalDate.now()}}
         val zone=ZoneId.systemDefault()
-        val stats by produceState(statistics(emptyList(),days,today,zone),history,days,today,zone,if(days==LAST_24_HOURS) page else 0){
+        val stats=key(days){ produceState(statistics(emptyList(),days,today,zone),history,days,today,zone,if(days==LAST_24_HOURS) page else 0){
             do {
                 value=withContext(Dispatchers.Default){ statistics(history,days,today,zone) }
                 if(days!=LAST_24_HOURS) break
                 delay(30000)
             } while(isActive)
-        }
+        }.value }
         val rows=stats.rows
         val category=if(page==1 && tab<3) tab else -1
-        val chart by produceState(emptyList<Entry>(),rows,category){
+        val chart=key(days,category){ produceState(emptyList<Entry>(),rows,category){
             value=emptyList()
             if(category>=0) value=withContext(Dispatchers.Default){rank(rows,Kind.entries[category])}
-        }
+        }.value }
         val rankings=chart
         val coverIds=observePrefs(remember { getSharedPreferences("coverIds",0) })
         val catalog by produceState(remember { Catalog(emptyList()) },history,coverIds){

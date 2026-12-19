@@ -14,6 +14,7 @@ import android.os.SystemClock
 val mbid=Regex("[a-fA-F0-9]{8}(-[a-fA-F0-9]{4}){3}-[a-fA-F0-9]{12}")
 private val lock=Mutex()
 private var lastRequest=0L
+private var resumeAt=0L
 
 private fun fetchJson(url:String):JsonObject? {
     val connection=URL(url).openConnection() as HttpsURLConnection
@@ -23,17 +24,24 @@ private fun fetchJson(url:String):JsonObject? {
         connection.readTimeout=12000
         when(connection.responseCode){
             404,400 -> return null
-            429,503 -> throw Throttled()
+            429,503 -> throw Throttled(connection.getHeaderField("Retry-After")?.toLongOrNull() ?: 30)
         }
         return connection.inputStream.bufferedReader().use { JsonParser.parseReader(it).asJsonObject }
     } finally { connection.disconnect() }
 }
-class Throttled:IOException()
+class Throttled(val seconds:Long=30):IOException()
 
 internal suspend fun musicBrainz(path:String,entity:String="artist")=lock.withLock {
+    val remaining=resumeAt-SystemClock.elapsedRealtime()
+    if(remaining>0) throw Throttled((remaining+999)/1000)
     delay((lastRequest+1150-SystemClock.elapsedRealtime()).coerceAtLeast(0))
     lastRequest=SystemClock.elapsedRealtime()
-    fetchJson("https://musicbrainz.org/ws/2/$entity/$path")
+    try {
+        fetchJson("https://musicbrainz.org/ws/2/$entity/$path")
+    } catch(e:Throttled){
+        resumeAt=SystemClock.elapsedRealtime()+e.seconds*1000
+        throw e
+    }
 }
 
 fun matchArtist(name:String,data:JsonObject):String? {

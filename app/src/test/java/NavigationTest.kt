@@ -36,6 +36,8 @@ class NavigationTest {
         val track=LiveTrack(Play(123,"Banda","Teste","","com.spotify.music"),100000,20000)
         try {
             monitor.value=Monitor(track)
+            ui.onNodeWithText("24 h").assertIsSelected()
+            ui.onNodeWithText("7 d").performClick()
             ui.onNodeWithText("24 h").performClick()
             for(section in listOf("Início","Rankings","Análises","Histórico","Ajustes")){
                 ui.onNodeWithText(section).performClick()

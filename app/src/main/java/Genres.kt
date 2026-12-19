@@ -36,8 +36,16 @@ fun Genres(rows:List<Play>){
     var genre by remember { mutableStateOf("") }
     Column(verticalArrangement=Arrangement.spacedBy(8.dp)){
         Text("$count de ${rows.size} reproduções classificadas",style=MaterialTheme.typography.titleMedium)
-        Text("Estimativa pelo gênero principal do artista.",style=MaterialTheme.typography.bodySmall)
-        SyncPanel()
+        val checked=observePrefs(context.getSharedPreferences("checked",0))
+        val state=observePrefs(context.syncPrefs())
+        val saved=artists.count { !labels[it].isNullOrBlank() }
+        val pending=artists.count { it !in labels && it !in checked }
+        val current=(state["artist"] as? String)?.takeIf {
+            state["enabled"]!=false && it in artists && it !in labels && it !in checked
+        }
+        val detail=if(activeProgress(state,"status") && current!=null) " • Pesquisando $current" else ""
+        Text("$saved artistas com gênero salvo • $pending pendentes • ${artists.size-saved-pending} sem resultado$detail",
+            style=MaterialTheme.typography.bodySmall)
         OutlinedButton({editing=true}){Text("Editar gêneros")}
         chart.forEach { (name,n) ->
             Row {

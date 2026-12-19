@@ -12,9 +12,9 @@ O histórico fica no aparelho. Guarde a exportação original. Desinstalar ou li
 
 ## Painel e análises
 
-Use o filtro de dias no topo para mudar o intervalo em todas as abas. A opção **24 h** conta as últimas 24 horas corridas e compara com as 24 horas anteriores. Ela é recalculada a cada 30 segundos. Os demais períodos em dias seguem o fuso local e incluem hoje. A comparação usa o mesmo número de dias imediatamente anteriores. A média inclui os dias sem escutas. O tempo estimado usa 3min30 por registro e não mede a duração real.
+Use o filtro de dias no topo para mudar o intervalo em todas as abas. O filtro inicial **24 h** conta as últimas 24 horas corridas e compara com as 24 horas anteriores. Ela é recalculada a cada 30 segundos. Os demais períodos em dias seguem o fuso local e incluem hoje. A comparação usa o mesmo número de dias imediatamente anteriores. A média inclui os dias sem escutas. O tempo estimado usa 3min30 por registro e não mede a duração real.
 
-Abaixo de **Seu ritmo**, deslize horizontalmente para ver as capas disponíveis do período, ordenadas por reproduções e sem repetir imagens. Toque numa capa para abrir o álbum ou a faixa. Essa seção depende das imagens online e aparece quando há capas disponíveis.
+Abaixo de **Seu ritmo**, deslize horizontalmente para ver as capas disponíveis do período, ordenadas por reproduções e sem repetir imagens. Empates usam a última reprodução e depois a URL. Falhas temporárias de imagem preservam a posição. Novas capas e reproduções podem mudar a ordem. Toque numa capa para abrir o álbum ou a faixa. Essa seção depende das imagens online e aparece quando há capas disponíveis.
 
 Toque nas barras diárias, nas datas do calendário e nas colunas do mapa de calor para ver contagens. Em Análises, alterne entre meses e anos e arraste o controle do gráfico. O gráfico de gêneros considera só as reproduções classificadas.
 
@@ -24,7 +24,7 @@ Use a lupa para buscar artistas, músicas e álbuns em todo o histórico, com ou
 
 As capas do Last.fm já disponíveis têm prioridade. Quando faltam, o app pesquisa o nome do artista e o título do álbum no MusicBrainz. Para faixas sem álbum, usa o título da música e procura um single. Se houver uma correspondência única, o app tenta carregar a capa frontal do Cover Art Archive. Não envia horários ou contagens. As imagens encontradas entram no mosaico e na biblioteca sem alterar as reproduções.
 
-A fila de capas trabalha em lotes de até 20, com prioridade para scrobbles locais recentes. Para repetir buscas sem resultado, use **Verificar pendências**. Os identificadores das capas recuperadas ficam no aparelho e podem ser consultados novamente após restaurar um backup.
+A fila de capas trabalha em lotes de até 24, com até seis títulos por consulta e três downloads simultâneos, com prioridade para scrobbles locais recentes. Para repetir buscas sem resultado, use **Verificar pendências**. Os identificadores das capas recuperadas ficam no aparelho e podem ser consultados novamente após restaurar um backup.
 
 Em **Ajustes → Carregar imagens online** você pode desativar as requisições de imagem. Na página do artista, **Buscar foto** consulta MusicBrainz pelo identificador do artista e procura uma imagem no Wikidata e Wikimedia Commons. Consulte os créditos e a licença na página de origem. Se o identificador estiver ausente ou for ambíguo, use **Escolher foto**. A cópia fica no armazenamento privado do app. As fotos personalizadas e as escolhas de retratos não são incluídas no backup JSON.
 
@@ -38,7 +38,7 @@ O cartão fica fixo nas cinco abas, mesmo durante a rolagem. Há uma única apre
 
 ## Pesquisa em segundo plano
 
-A atualização automática é ativada por padrão. Você pode pausar, retomar ou verificar pendências em **Ajustes** ou **Rankings → Gêneros**. O histórico é salvo localmente mesmo sem internet. O WorkManager do Android executa a pesquisa quando há rede, em lotes de até 24 artistas, sem exigir que a aba continue aberta. A economia de bateria, restrições de dados e indisponibilidade do serviço podem adiar o processamento. Se você forçar a parada do aplicativo, abra-o de novo para retomar.
+A atualização automática é ativada por padrão. Você pode pausar, retomar ou verificar pendências em **Ajustes**, onde aparecem as fontes e o progresso de cada lote. O histórico é salvo localmente mesmo sem internet. O WorkManager do Android executa a pesquisa quando há rede, em lotes de até 24 artistas, sem exigir que a aba continue aberta. A economia de bateria, restrições de dados e indisponibilidade do serviço podem adiar o processamento. Se você forçar a parada do aplicativo, abra-o de novo para retomar.
 
 A fila considera a biblioteca inteira, prioriza artistas de scrobbles locais recentes e reaproveita resultados anteriores. O MusicBrainz recebe o identificador do artista ou seu nome quando falta o identificador. A busca por nome exige um único resultado exato entre os retornados, com pontuação mínima de 95. O histórico de reproduções e os horários não são enviados. Com imagens online habilitadas, o app usa links públicos do Wikidata para localizar e carregar fotos no Wikimedia Commons. Quando a busca for inconclusiva, use **Editar gêneros** ou escolha uma foto na página do artista. Edições manuais são preservadas.
 

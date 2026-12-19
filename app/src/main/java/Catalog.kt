@@ -21,7 +21,7 @@ data class Entry(val ref:Ref,val count:Int){
 class Catalog(val history:List<Play>,covers:Map<String,*> = emptyMap<String,String>()){
     private val art=mutableMapOf<Ref,String>()
     private val byArtist=history.groupBy { it.artist }
-    val entries=Kind.entries.flatMap { rank(history,it) }
+    val entries by lazy { Kind.entries.flatMap { rank(history,it) } }
     init {
         for(p in history) if(validCover(p.cover)){
             art.putIfAbsent(p.ref(Kind.SONG),p.cover)
@@ -37,7 +37,7 @@ class Catalog(val history:List<Play>,covers:Map<String,*> = emptyMap<String,Stri
         }
     }
     fun cover(ref:Ref)=art[ref]
-    fun cover(p:Play)=p.cover.takeIf(::validCover) ?: cover(p.ref(Kind.ALBUM)) ?: cover(p.ref(Kind.SONG))
+    fun cover(p:Play)=cover(p.coverRef())
     fun artistId(name:String)=byArtist[name].orEmpty().map { it.artistId }.filter { it.isNotBlank() }.distinct().singleOrNull()
     fun plays(ref:Ref)=byArtist[ref.artist].orEmpty().filter { it.ref(ref.kind)==ref }.sortedByDescending { it.time }
     fun search(text:String,kind:Kind?):List<Entry>{

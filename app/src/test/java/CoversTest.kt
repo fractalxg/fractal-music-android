@@ -44,9 +44,9 @@ class CoversTest {
         val db=androidx.room.Room.inMemoryDatabaseBuilder(ctx,MusicDb::class.java).build()
         val rows=listOf(song,song.copy(time=12),disc)
         val calls=mutableListOf<Ref>()
-        fun worker()=TestListenableWorkerBuilder<CoverWorker>(ctx).build().apply {
+        fun worker()=TestListenableWorkerBuilder<CoverWorker>(ctx).setRunAttemptCount(0).build().apply {
             snapshot={db.library().snapshot()}
-            search={ref,_ -> calls.add(ref); if(ref.kind==Kind.ALBUM) album else single}
+            search={refs,_ -> assertEquals(2,refs.size); refs.associateWith { ref -> calls.add(ref); if(ref.kind==Kind.ALBUM) album else single }}
             download={true}
         }
         runBlocking(Dispatchers.IO){
@@ -67,6 +67,28 @@ class CoversTest {
             assertEquals(listOf(2,1),mosaic(rows,catalog).map { it.plays })
             assertEquals(rows.toSet(),db.library().snapshot().toSet())
             db.close()
+        }
+    }
+
+    @Test fun partialDownloadKeepsSuccessfulImageAndRetriesWithoutNewSearch(){
+        val ctx=RuntimeEnvironment.getApplication()
+        val rows=listOf(song,disc)
+        fun worker()=TestListenableWorkerBuilder<CoverWorker>(ctx).setRunAttemptCount(0).build().apply {
+            snapshot={rows}
+            enqueueNext={assertEquals(0L,it)}
+            search={_,_->mapOf(song.coverRef() to single,disc.coverRef() to album)}
+            download={url->if(url==archiveCover(single)) throw java.io.IOException() else true}
+        }
+        runBlocking(Dispatchers.IO){
+            worker().doWork()
+            val cache=ctx.getSharedPreferences("coverIds",0)
+            assertEquals(album,cache.getString(disc.coverRef().coverKey(),null))
+            assertFalse(cache.contains(song.coverRef().coverKey()))
+            worker().apply {
+                search={_,_->error("duplicate search")}
+                download={true}
+            }.doWork()
+            assertEquals(single,cache.getString(song.coverRef().coverKey(),null))
         }
     }
 }
