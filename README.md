@@ -8,7 +8,13 @@ Histórico musical local para Android 8 ou superior. Versão experimental.
 4. Em **Configurações**, habilite os players desejados e conceda acesso às notificações. A permissão é ampla. O serviço consulta as sessões de mídia do Android, sem ler mensagens. O registro exige título, artista e duração superior a 30 segundos. O tempo acompanhado é aproximado e a captura pode falhar se o sistema encerrar o serviço.
 5. Na versão de produção, procure atualizações no rodapé ou nas configurações. O instalador do Android exige confirmação.
 
-O histórico fica no aparelho. Guarde a exportação original. Desinstalar ou limpar os dados remove a biblioteca, incluindo os registros novos. Ainda não há backup integrado, classificação de gêneros ou importação CSV.
+O histórico fica no aparelho. Guarde a exportação original. Desinstalar ou limpar os dados remove a biblioteca, incluindo os registros novos. Ainda não há backup integrado ou importação CSV.
+
+## Gêneros
+
+Em **Gêneros → Buscar gêneros**, o app consulta o MusicBrainz por identificador dos artistas do período, começando pelos mais ouvidos. Mantenha a aba aberta durante a busca. Você pode interromper e continuar depois. O app guarda o resultado localmente por nome de artista. Nomes sem identificador ou com identificadores conflitantes precisam de classificação manual em **Editar**. Apague o campo e salve para permitir nova consulta.
+
+Cada reprodução conta uma vez para o gênero com mais votos positivos do artista ou para sua escolha manual. Os percentuais consideram só reproduções classificadas. Dados de gêneros do [MusicBrainz](https://musicbrainz.org/doc/Genre).
 
 ## Desenvolvimento
 

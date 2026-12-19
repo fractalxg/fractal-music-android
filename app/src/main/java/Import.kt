@@ -50,7 +50,7 @@ fun Context.importDocument(uri:Uri, db:MusicDb, status:(String)->Unit):String {
         val detail=e.javaClass.simpleName
         when(e){
             is SecurityException, is java.io.FileNotFoundException ->
-                "Sem acesso ao documento ($detail). Tente usar o outro seletor de arquivos."
+                "Sem acesso ao documento ($detail). Salve uma cópia em Downloads e selecione o arquivo novamente."
             is android.database.sqlite.SQLiteFullException -> "Libere espaço no celular para salvar o histórico."
             is android.database.SQLException -> "Falha ao salvar no banco local ($detail). Seus dados foram mantidos."
             is InvalidHistory -> e.message.orEmpty()

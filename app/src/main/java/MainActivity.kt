@@ -54,8 +54,7 @@ class MainActivity:ComponentActivity(){
                 busy=false
             }
         }
-        val picker=rememberLauncherForActivityResult(OpenDocument(),importFile)
-        val alternate=rememberLauncherForActivityResult(GetContent(),importFile)
+        val picker=rememberLauncherForActivityResult(GetContent(),importFile)
         val permission=rememberLauncherForActivityResult(StartActivityForResult()){
             if(packageManager.canRequestPackageInstalls()) runCatching { validate(); install() }
                 .onFailure { message="Falha ao validar o APK" }
@@ -72,6 +71,7 @@ class MainActivity:ComponentActivity(){
             history.filter { days==0 || it.time>=cutoff }
         }
         val rankings=remember(rows,tab){
+            if(tab>=3) return@remember emptyList<Map.Entry<String,Int>>()
             rows.filter { tab!=2 || it.album.isNotBlank() }.groupingBy {
                 when(tab){
                     0 -> it.artist
@@ -95,10 +95,7 @@ class MainActivity:ComponentActivity(){
                     }
                 }
                 if(settings || history.isEmpty()) item{
-                    Column {
-                    Button({picker.launch(arrayOf("application/json","text/*","application/octet-stream"))},enabled=!busy){Text("Importar JSON do Last.fm")}
-                    TextButton({alternate.launch("*/*")}, enabled=!busy){Text("Usar outro seletor de arquivos")}
-                    }
+                    Button({picker.launch("*/*")},enabled=!busy){Text("Importar JSON do Last.fm")}
                 }
                 if(settings){
                     item {
@@ -121,12 +118,12 @@ class MainActivity:ComponentActivity(){
                             for(n in listOf(0,7,30,365)) FilterChip(days==n,{days=n},{Text(if(n==0)"Tudo" else "$n d")})
                         }
                         Row(Modifier.horizontalScroll(rememberScrollState())){
-                            listOf("Artistas","Músicas","Álbuns","Histórico").forEachIndexed { i,label ->
+                            listOf("Artistas","Músicas","Álbuns","Gêneros","Histórico").forEachIndexed { i,label ->
                                 TextButton({tab=i}){Text(label,color=if(tab==i)mint else Color.LightGray)}
                             }
                         }
                     }
-                    if(tab==3) items(rows){ p ->
+                    if(tab==3) item { Genres(rows,history) } else if(tab==4) items(rows){ p ->
                         Text(p.title,fontWeight=FontWeight.Bold)
                         Text(p.artist+" • "+Instant.ofEpochSecond(p.time).atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("dd/MM/yy HH:mm")),color=mint)
                     } else itemsIndexed(rankings){i,entry ->
