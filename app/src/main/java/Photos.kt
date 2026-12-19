@@ -30,10 +30,10 @@ private fun fetchJson(url:String):JsonObject? {
 }
 class Throttled:IOException()
 
-private suspend fun musicBrainz(path:String)=lock.withLock {
+internal suspend fun musicBrainz(path:String,entity:String="artist")=lock.withLock {
     delay((lastRequest+1150-SystemClock.elapsedRealtime()).coerceAtLeast(0))
     lastRequest=SystemClock.elapsedRealtime()
-    fetchJson("https://musicbrainz.org/ws/2/artist/$path")
+    fetchJson("https://musicbrainz.org/ws/2/$entity/$path")
 }
 
 fun matchArtist(name:String,data:JsonObject):String? {

@@ -19,7 +19,7 @@ fun mosaic(rows:List<Play>,catalog:Catalog):List<Tile>{
     val byImage=mutableMapOf<String,Tile>()
     for(p in rows){
         val url=catalog.cover(p) ?: continue
-        val key=url.substringAfterLast('/').substringBefore('.')
+        val key=coverIdentity(url)
         val previous=byImage[key]
         val album=p.ref(Kind.ALBUM)
         val target=if(p.album.isNotBlank() && catalog.cover(album)==url) album else p.ref(Kind.SONG)

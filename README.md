@@ -22,7 +22,11 @@ Toque nas barras diárias, nas datas do calendário e nas colunas do mapa de cal
 
 Use a lupa para buscar artistas, músicas e álbuns em todo o histórico, com ou sem acentos. Toque em um resultado, posição do ranking ou registro do histórico para ver primeira e última escuta, evolução e itens relacionados. Os detalhes usam a biblioteca completa mesmo se o ranking estiver filtrado.
 
-As capas vêm dos endereços do Last.fm disponíveis na exportação. Em **Ajustes → Carregar imagens online** você pode desativar as requisições de imagem. Na página do artista, **Buscar foto** consulta MusicBrainz pelo identificador do artista e procura uma imagem no Wikidata e Wikimedia Commons. Consulte os créditos e a licença na página de origem. Se o identificador estiver ausente ou for ambíguo, use **Escolher foto**. A cópia fica no armazenamento privado do app. As fotos personalizadas e as escolhas de retratos não são incluídas no backup JSON.
+As capas do Last.fm já disponíveis têm prioridade. Quando faltam, o app pesquisa o nome do artista e o título do álbum no MusicBrainz. Para faixas sem álbum, usa o título da música e procura um single. Se houver uma correspondência única, o app tenta carregar a capa frontal do Cover Art Archive. Não envia horários ou contagens. As imagens encontradas entram no mosaico e na biblioteca sem alterar as reproduções.
+
+A fila de capas trabalha em lotes de até 20, com prioridade para scrobbles locais recentes. Para repetir buscas sem resultado, use **Verificar pendências**. Os identificadores das capas recuperadas ficam no aparelho e podem ser consultados novamente após restaurar um backup.
+
+Em **Ajustes → Carregar imagens online** você pode desativar as requisições de imagem. Na página do artista, **Buscar foto** consulta MusicBrainz pelo identificador do artista e procura uma imagem no Wikidata e Wikimedia Commons. Consulte os créditos e a licença na página de origem. Se o identificador estiver ausente ou for ambíguo, use **Escolher foto**. A cópia fica no armazenamento privado do app. As fotos personalizadas e as escolhas de retratos não são incluídas no backup JSON.
 
 ## Backup manual
 

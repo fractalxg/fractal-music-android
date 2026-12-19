@@ -18,7 +18,7 @@ data class Entry(val ref:Ref,val count:Int){
     val terms=(if(ref.kind==Kind.ARTIST) ref.name else ref.name+" "+ref.artist).foldText()
 }
 
-class Catalog(val history:List<Play>){
+class Catalog(val history:List<Play>,covers:Map<String,*> = emptyMap<String,String>()){
     private val art=mutableMapOf<Ref,String>()
     private val byArtist=history.groupBy { it.artist }
     val entries=Kind.entries.flatMap { rank(history,it) }
@@ -26,6 +26,14 @@ class Catalog(val history:List<Play>){
         for(p in history) if(validCover(p.cover)){
             art.putIfAbsent(p.ref(Kind.SONG),p.cover)
             if(p.album.isNotBlank()) art.putIfAbsent(p.ref(Kind.ALBUM),p.cover)
+        }
+        if(covers.isNotEmpty()) for(p in history){
+            val ref=p.coverRef()
+            val id=covers[ref.coverKey()] as? String ?: continue
+            if(id.matches(mbid)){
+                art.putIfAbsent(ref,archiveCover(id))
+                art.putIfAbsent(p.ref(Kind.SONG),archiveCover(id))
+            }
         }
     }
     fun cover(ref:Ref)=art[ref]

@@ -61,6 +61,7 @@ class MainActivity:ComponentActivity(){
                 }
                 busy=false
                 scheduleMetadata(true)
+                scheduleCovers()
             }
         }
         val picker=rememberLauncherForActivityResult(GetContent(),importFile)
@@ -108,6 +109,7 @@ class MainActivity:ComponentActivity(){
                 }
                 busy=false
                 scheduleMetadata(true)
+                scheduleCovers()
             }
         }
         var today by remember { mutableStateOf(LocalDate.now()) }
@@ -127,8 +129,9 @@ class MainActivity:ComponentActivity(){
             if(category>=0) value=withContext(Dispatchers.Default){rank(rows,Kind.entries[category])}
         }
         val rankings=chart
-        val catalog by produceState(remember { Catalog(emptyList()) },history){
-            value=withContext(Dispatchers.Default){Catalog(history)}
+        val coverIds=observePrefs(remember { getSharedPreferences("coverIds",0) })
+        val catalog by produceState(remember { Catalog(emptyList()) },history,coverIds){
+            value=withContext(Dispatchers.Default){Catalog(history,coverIds)}
         }
         var explore by remember { mutableStateOf(false) }
         var initial by remember { mutableStateOf<Ref?>(null) }
@@ -178,7 +181,7 @@ class MainActivity:ComponentActivity(){
                         Text("Imagens",fontSize=21.sp)
                         Row(verticalAlignment=androidx.compose.ui.Alignment.CenterVertically){
                             Text("Carregar imagens online",Modifier.weight(1f))
-                            Switch(images,{images=it;options.edit().putBoolean("art",it).apply();if(it) scheduleMetadata(true)})
+                            Switch(images,{images=it;options.edit().putBoolean("art",it).apply();if(it) scheduleMetadata(true);scheduleCovers()})
                         }
                         Text("Capas do Last.fm e fotos do Wikimedia Commons. Fotos escolhidas no celular ficam fora do backup.",fontSize=13.sp)
                         Spacer(Modifier.height(16.dp))

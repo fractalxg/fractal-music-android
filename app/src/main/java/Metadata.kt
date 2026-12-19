@@ -11,6 +11,7 @@ private const val QUEUE="artist-metadata"
 fun Context.syncPrefs()=getSharedPreferences("metadata",0)
 
 fun Context.scheduleMetadata(append:Boolean=false,waitSeconds:Long=0){
+    if(!append) scheduleCovers()
     if(!syncPrefs().getBoolean("enabled",true)) return
     val request=OneTimeWorkRequestBuilder<MetadataWorker>()
         .setInitialDelay(waitSeconds,TimeUnit.SECONDS)
@@ -24,6 +25,7 @@ fun Context.setMetadataEnabled(on:Boolean){
     syncPrefs().edit().putBoolean("enabled",on)
         .putString("status",if(on)"Aguardando conexão e agendamento" else "Pesquisa pausada").apply()
     if(on) scheduleMetadata(true) else WorkManager.getInstance(this).cancelUniqueWork(QUEUE)
+    scheduleCovers()
 }
 
 fun pendingArtists(artists:List<ArtistTask>,genres:Set<String>,photos:Set<String>,

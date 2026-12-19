@@ -33,10 +33,12 @@ import androidx.compose.ui.unit.dp
             Text("Pesquisa em segundo plano",Modifier.weight(1f),style=MaterialTheme.typography.titleMedium)
             Switch(enabled,{ctx.setMetadataEnabled(it)})
         }
-        Text("O MusicBrainz recebe o identificador ou nome do artista. Com imagens online, a busca também consulta Wikidata e Wikimedia Commons. Você pode sair desta aba.",style=MaterialTheme.typography.bodySmall)
+        Text("O MusicBrainz recebe o nome ou identificador do artista. Com imagens online, também recebe títulos de álbuns ou faixas sem capa. O app consulta Cover Art Archive, Wikidata e Wikimedia Commons.",style=MaterialTheme.typography.bodySmall)
         Text(state["status"] as? String ?: "Aguardando pesquisa automática",color=MaterialTheme.colorScheme.primary)
+        if(enabled && ctx.coversEnabled()) Text(state["covers"] as? String ?: "Verificando capas…")
         if(enabled) OutlinedButton({
             ctx.getSharedPreferences("checked",0).edit().clear().apply()
+            ctx.getSharedPreferences("coverMisses",0).edit().clear().apply()
             ctx.getSharedPreferences("lookupFailures",0).edit().clear().apply()
             ctx.syncPrefs().edit().putString("status","Verificando pendências…").apply()
             ctx.scheduleMetadata()
