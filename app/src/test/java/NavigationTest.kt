@@ -11,7 +11,10 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk=[34],qualifiers="w390dp-h844dp")
 class NavigationTest {
-    @get:Rule val ui=createAndroidComposeRule<MainActivity>()
+    @get:Rule(order=0) val work=object:org.junit.rules.ExternalResource(){
+        override fun before(){ androidx.work.testing.WorkManagerTestInitHelper.initializeTestWorkManager(org.robolectric.RuntimeEnvironment.getApplication()) }
+    }
+    @get:Rule(order=1) val ui=createAndroidComposeRule<MainActivity>()
 
     @Test fun searchOpensSongAndArtist(){
         val db=MusicDb.get(ui.activity)

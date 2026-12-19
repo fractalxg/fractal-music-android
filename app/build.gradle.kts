@@ -15,13 +15,14 @@ android {
         applicationId = "io.github.fractalxg.music"
         minSdk = 26
         targetSdk = 35
-        versionName = providers.gradleProperty("releaseName").orElse("0.4.1").get()
+        versionName = providers.gradleProperty("releaseName").orElse("0.4.2").get()
         versionCode = providers.gradleProperty("releaseCode").orElse("1").get().toInt()
     }
     buildTypes { getByName("debug") { applicationIdSuffix = ".debug" } }
     buildFeatures { compose = true; buildConfig = true }
 }
 dependencies {
+    implementation("androidx.work:work-runtime-ktx:2.9.1")
     implementation("io.coil-kt:coil-compose:2.7.0")
     implementation("androidx.activity:activity-compose:1.9.3")
     implementation("androidx.compose.material3:material3:1.3.1")
@@ -30,6 +31,8 @@ dependencies {
     implementation("com.google.code.gson:gson:2.11.0")
     testImplementation("org.robolectric:robolectric:4.14.1")
     testImplementation("androidx.compose.ui:ui-test-junit4:1.7.5")
+    testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.8.1")
+    testImplementation("androidx.work:work-testing:2.9.1")
     testImplementation("junit:junit:4.13.2")
 }
 tasks.withType<Test>().configureEach {

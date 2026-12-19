@@ -60,6 +60,7 @@ class Listener:NotificationListenerService(){
         monitor.value=Monitor(tracker.live)
         if(pending!=null) writer.execute {
             val id=runCatching { MusicDb.get(this).library().save(listOf(pending)).single() }.getOrNull()
+            if(id!=null && id!=-1L) scheduleMetadata()
             handler.post {
                 if(connected && tracker.live?.play===pending){
                     tracker.finish(pending,id)

@@ -32,9 +32,11 @@ Em **Ajustes → Salvar backup**, escolha uma pasta segura. O arquivo JSON cont�
 
 O cartão fica fixo nas cinco abas, mesmo durante a rolagem. Há uma única apresentação em todas as abas. Ele mostra o player, a faixa e o tempo acompanhado. A barra indica o progresso até o registro, não a posição da faixa. A meta é metade da duração ou quatro minutos, o que ocorrer primeiro. O serviço verifica a sessão a cada segundo. Pausas e espera por dados não somam tempo. A confirmação aparece após a gravação local.
 
-## Gêneros
+## Pesquisa em segundo plano
 
-Em **Rankings → Gêneros → Buscar gêneros**, o app consulta o MusicBrainz por identificador dos artistas do período, começando pelos mais ouvidos. Mantenha a aba aberta durante a busca. Você pode interromper e continuar depois. O app guarda o resultado localmente por nome de artista. Nomes sem identificador ou com identificadores conflitantes precisam de classificação manual em **Editar**. Apague o campo e salve para permitir nova consulta.
+A atualização automática é ativada por padrão. Você pode pausar, retomar ou verificar pendências em **Ajustes** ou **Rankings → Gêneros**. O histórico é salvo localmente mesmo sem internet. O WorkManager do Android executa a pesquisa quando há rede, em lotes de até 24 artistas, sem exigir que a aba continue aberta. A economia de bateria, restrições de dados e indisponibilidade do serviço podem adiar o processamento. Se você forçar a parada do aplicativo, abra-o de novo para retomar.
+
+A fila considera a biblioteca inteira, prioriza artistas de scrobbles locais recentes e reaproveita resultados anteriores. O MusicBrainz recebe o identificador do artista ou seu nome quando falta o identificador. A busca por nome exige um único resultado exato entre os retornados, com pontuação mínima de 95. O histórico de reproduções e os horários não são enviados. Com imagens online habilitadas, o app usa links públicos do Wikidata para localizar e carregar fotos no Wikimedia Commons. Quando a busca for inconclusiva, use **Editar gêneros** ou escolha uma foto na página do artista. Edições manuais são preservadas.
 
 Cada reprodução conta uma vez para o gênero com mais votos positivos do artista ou para sua escolha manual. Os percentuais consideram só reproduções classificadas. Dados de gêneros do [MusicBrainz](https://musicbrainz.org/doc/Genre).
 

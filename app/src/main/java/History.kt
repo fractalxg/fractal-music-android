@@ -100,7 +100,13 @@ fun parseHistory(input:Reader, add:(Play)->Unit) {
     }
 }
 
+data class ArtistTask(val artist:String,val known:String,val variants:Int,val recent:Long,val plays:Int)
+
 @Dao interface Library {
+    @Query("""SELECT artist, MAX(artistId) AS known, COUNT(DISTINCT NULLIF(artistId,'')) AS variants,
+        MAX(CASE WHEN source!='Last.fm' THEN time ELSE 0 END) AS recent, COUNT(*) AS plays
+        FROM Play GROUP BY artist""")
+    fun artists():List<ArtistTask>
     @Query("SELECT * FROM Play ORDER BY time DESC")
     fun snapshot():List<Play>
     @Insert(onConflict=OnConflictStrategy.IGNORE)

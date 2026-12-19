@@ -177,7 +177,8 @@ private val monthFmt=DateTimeFormatter.ofPattern("MMMM yyyy",br)
 
 @Composable fun GenreRing(s:Stats){
     val prefs=LocalContext.current.getSharedPreferences("genres",0)
-    val chart=remember(s,prefs){genreChart(s.rows,prefs.all.mapValues {it.value.toString()})}
+    val labels=labelsFor(prefs)
+    val chart=remember(s,labels){genreChart(s.rows,labels)}
     val total=chart.sumOf { it.value }
     val colors=listOf(green,blue,Color(0xFFFFBC81),Color(0xFFD1A4FF),Color(0xFFFF94AB),Color.Gray)
     Panel("Distribuição de gêneros"){

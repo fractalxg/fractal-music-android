@@ -178,7 +178,8 @@ val LoadImages=compositionLocalOf { true }
     val rows=remember(catalog,ref){catalog.plays(ref)}
     if(rows.isEmpty()){Text("Aguardando biblioteca…");return}
     val stats=remember(rows){statistics(rows,0,LocalDate.now(),ZoneId.systemDefault())}
-    val genre=LocalContext.current.getSharedPreferences("genres",0).getString(ref.artist,"").orEmpty()
+    val genre=labelsFor(LocalContext.current.getSharedPreferences("genres",0))[ref.artist].orEmpty()
+    val artistId=catalog.artistId(ref.artist) ?: labelsFor(LocalContext.current.getSharedPreferences("resolved",0))[ref.artist]
     val related=remember(rows){Kind.entries.filter { it!=ref.kind }.associateWith {rank(rows,it)}}
     var expanded by remember { mutableStateOf<Set<Kind>>(emptySet()) }
     LazyColumn(verticalArrangement=Arrangement.spacedBy(8.dp)){
@@ -187,7 +188,7 @@ val LoadImages=compositionLocalOf { true }
                 verticalArrangement=Arrangement.spacedBy(6.dp)){
                 Artwork(ref,catalog.cover(ref),144.dp)
                 Text(ref.name,fontSize=24.sp,fontWeight=FontWeight.Bold)
-                if(ref.kind==Kind.ARTIST) ArtistButtons(ref.artist,catalog.artistId(ref.artist)){change(ref.artist,it)}
+                if(ref.kind==Kind.ARTIST) ArtistButtons(ref.artist,artistId){change(ref.artist,it)}
                 else TextButton({open(rows.first().ref(Kind.ARTIST))}){Text(ref.artist)}
                 if(genre.isNotBlank()) Text(genre,color=accent)
                 Text("${rows.size} reproduções • ${stats.daily.size} dias ativos",color=accent)

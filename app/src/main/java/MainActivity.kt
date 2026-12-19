@@ -32,6 +32,7 @@ private val night=Color(0xFF101419)
 class MainActivity:ComponentActivity(){
     override fun onCreate(state:Bundle?){
         super.onCreate(state)
+        scheduleMetadata()
         setContent {
             MaterialTheme(colorScheme=darkColorScheme(primary=mint,background=night)){
                 Surface(Modifier.fillMaxSize()){ Dashboard() }
@@ -59,6 +60,7 @@ class MainActivity:ComponentActivity(){
                     importDocument(uri,db){ message=it }
                 }
                 busy=false
+                scheduleMetadata(true)
             }
         }
         val picker=rememberLauncherForActivityResult(GetContent(),importFile)
@@ -105,6 +107,7 @@ class MainActivity:ComponentActivity(){
                     }.getOrDefault("Falha na restauração. Selecione um backup JSON do Fractal Music.")
                 }
                 busy=false
+                scheduleMetadata(true)
             }
         }
         var today by remember { mutableStateOf(LocalDate.now()) }
@@ -131,14 +134,16 @@ class MainActivity:ComponentActivity(){
         var initial by remember { mutableStateOf<Ref?>(null) }
         val open:(Ref)->Unit={initial=it;explore=true}
         val photos=remember { getSharedPreferences("portraits",0) }
-        var portraits by remember { mutableStateOf(photos.all.mapValues { it.value.toString() }) }
+        val portraits=labelsFor(photos)
         val options=remember { getSharedPreferences("options",0) }
         var images by remember { mutableStateOf(options.getBoolean("art",true)) }
         CompositionLocalProvider(Portraits provides portraits,LoadImages provides images){
         if(explore) Explore(catalog,initial,{artist,file ->
             val previous=portraits[artist]
             photos.edit().putString(artist,file).apply()
-            portraits=photos.all.mapValues { it.value.toString() }
+            val missing=getSharedPreferences("missingPhotos",0).edit()
+            if(file==null) missing.putBoolean(artist,true) else missing.remove(artist)
+            missing.apply()
             if(previous!=null && isPrivatePhoto(previous) && previous!=file) java.io.File(filesDir,previous).delete()
         },{explore=false})
         Column(Modifier.fillMaxSize().safeDrawingPadding()){
@@ -173,10 +178,11 @@ class MainActivity:ComponentActivity(){
                         Text("Imagens",fontSize=21.sp)
                         Row(verticalAlignment=androidx.compose.ui.Alignment.CenterVertically){
                             Text("Carregar imagens online",Modifier.weight(1f))
-                            Switch(images,{images=it;options.edit().putBoolean("art",it).apply()})
+                            Switch(images,{images=it;options.edit().putBoolean("art",it).apply();if(it) scheduleMetadata(true)})
                         }
                         Text("Capas do Last.fm e fotos do Wikimedia Commons. Fotos escolhidas no celular ficam fora do backup.",fontSize=13.sp)
                         Spacer(Modifier.height(16.dp))
+                        SyncPanel()
                         Text("Backup manual",fontSize=21.sp)
                         Text("Salva histórico e gêneros em JSON sem senha. Restaurar mantém os registros e classificações atuais.")
                         Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){
@@ -216,7 +222,7 @@ class MainActivity:ComponentActivity(){
                             }
                         }
                     }
-                    if(page==1 && tab==3) item { Genres(rows,history) } else if(page==3) items(rows){ p ->
+                    if(page==1 && tab==3) item { Genres(rows) } else if(page==3) items(rows){ p ->
                         EntryRow(Entry(p.ref(Kind.SONG),0),catalog,open,
                             subtitle=p.artist+" • "+atTime(p.time),cover=catalog.cover(p))
                     } else itemsIndexed(rankings){i,entry ->
