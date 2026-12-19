@@ -178,10 +178,15 @@ val LoadImages=compositionLocalOf { true }
     val rows=remember(catalog,ref){catalog.plays(ref)}
     if(rows.isEmpty()){Text("Aguardando biblioteca…");return}
     val stats=remember(rows){statistics(rows,0,LocalDate.now(),ZoneId.systemDefault())}
-    val genre=labelsFor(LocalContext.current.getSharedPreferences("genres",0))[ref.artist].orEmpty()
+    val labels=labelsFor(LocalContext.current.getSharedPreferences("genres",0))
+    val genre=labels[ref.artist].orEmpty()
+    val info by produceState<Profile?>(null,catalog,labels){
+        value=withContext(Dispatchers.Default){profile(ref,catalog,labels)}
+    }
     val artistId=catalog.artistId(ref.artist) ?: labelsFor(LocalContext.current.getSharedPreferences("resolved",0))[ref.artist]
     val related=remember(rows){Kind.entries.filter { it!=ref.kind }.associateWith {rank(rows,it)}}
     var expanded by remember { mutableStateOf<Set<Kind>>(emptySet()) }
+    val biography=if(ref.kind==Kind.ARTIST) biographyPanel(ref.artist,artistId) else null
     LazyColumn(verticalArrangement=Arrangement.spacedBy(8.dp)){
         item {
             Column(Modifier.fillMaxWidth(),horizontalAlignment=Alignment.CenterHorizontally,
@@ -196,19 +201,33 @@ val LoadImages=compositionLocalOf { true }
                 Text("Última • "+atTime(rows.first().time),fontSize=13.sp)
             }
         }
+        item { ProfileSummary(ref,stats,info) }
+        if(biography!=null) item { biography() }
         item { Trend(stats) }
         related.forEach { (type,list) ->
             if(type!=Kind.ARTIST && list.isNotEmpty()){
                 item {
                     Row(verticalAlignment=Alignment.CenterVertically){
-                        Text(if(type==Kind.SONG)"Músicas" else "Álbuns",Modifier.weight(1f),fontWeight=FontWeight.Bold,fontSize=19.sp)
+                        val heading=when {
+                            type==Kind.SONG && ref.kind==Kind.ARTIST -> "Músicas favoritas"
+                            type==Kind.SONG -> "Faixas mais ouvidas"
+                            ref.kind==Kind.ARTIST -> "Discografia ouvida"
+                            else -> "Álbuns com esta faixa"
+                        }
+                        Text(heading,Modifier.weight(1f),fontWeight=FontWeight.Bold,fontSize=19.sp)
                         if(list.size>5) TextButton({expanded=if(type in expanded)expanded-type else expanded+type}){
                             Text(if(type in expanded)"Recolher" else "Ver mais (${list.size})")
                         }
                     }
                 }
-                items(if(type in expanded) list else list.take(5)){EntryRow(it,catalog,open)}
+                itemsIndexed(if(type in expanded) list else list.take(5)){i,entry ->
+                    EntryRow(entry,catalog,open,position=i+1)
+                }
             }
+        }
+        if(ref.kind==Kind.ARTIST && !info?.peers.isNullOrEmpty()){
+            item { Text("Também em $genre",style=MaterialTheme.typography.titleLarge) }
+            items(info?.peers.orEmpty()){EntryRow(it,catalog,open)}
         }
         item { Text("Histórico completo",fontWeight=FontWeight.Bold,fontSize=19.sp) }
         items(rows){ p ->

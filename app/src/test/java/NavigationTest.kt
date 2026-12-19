@@ -40,6 +40,8 @@ class NavigationTest {
         ui.onNodeWithText("Primeira",substring=true).assertExists()
         ui.onNodeWithText("Banda Azul").performClick()
         ui.onNodeWithText("Escolher foto").assertExists()
+        ui.onNodeWithText("No seu histórico").performScrollTo().assertIsDisplayed()
+        ui.onNodeWithText("Buscar biografia").performScrollTo().assertIsDisplayed()
         ui.onNodeWithText("‹ Voltar").performClick()
         ui.onNodeWithText("Coração").assertExists()
         ui.onNodeWithText("Fechar").performClick()

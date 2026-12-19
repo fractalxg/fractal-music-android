@@ -55,3 +55,9 @@ Para testar uma exportação local, defina HISTORY_SAMPLE com o caminho absoluto
 ## Publicação
 
 Tags vMAJOR.MINOR.PATCH disparam o GitHub Actions. Use minor e patch de 0 a 999. O código é major × 1000000 + minor × 1000 + patch. Sempre aumente a versão. O workflow exige ANDROID_KEYSTORE_B64 e ANDROID_STORE_PASSWORD nos secrets do repositório e confere a impressão digital pública antes de publicar. Preserve a chave e o identificador do pacote.
+
+## Perfis musicais
+
+Toque em um artista, álbum ou música para consultar a posição no histórico completo, o recorde diário, a primeira e a última escuta e a evolução mensal ou anual. Empates compartilham a posição. Álbuns e faixas mostram a parcela das reproduções do artista. A discografia e as favoritas usam as suas reproduções. Os artistas relacionados são os cinco mais ouvidos da biblioteca com o mesmo gênero principal salvo.
+
+Em **Sobre o artista**, toque em **Buscar biografia**. O app usa o nome ou identificador do artista no MusicBrainz e o vínculo do Wikidata para encontrar o artigo na Wikipédia em português. O trecho fica no aparelho para consultas offline, com links para o artigo, os autores e a licença CC BY-SA 4.0. A busca é opcional e depende de um vínculo disponível.

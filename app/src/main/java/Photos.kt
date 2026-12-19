@@ -16,7 +16,7 @@ private val lock=Mutex()
 private var lastRequest=0L
 private var resumeAt=0L
 
-private fun fetchJson(url:String):JsonObject? {
+internal fun fetchJson(url:String):JsonObject? {
     val connection=URL(url).openConnection() as HttpsURLConnection
     try {
         connection.setRequestProperty("User-Agent","FractalMusic/${BuildConfig.VERSION_NAME} (https://github.com/fractalxg/fractal-music-android)")
