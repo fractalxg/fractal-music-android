@@ -44,19 +44,18 @@ class MainActivity:ComponentActivity(){
         var settings by remember { mutableStateOf(false) }
         var tab by remember { mutableIntStateOf(0) }
         var days by remember { mutableIntStateOf(0) }
-        val picker=rememberLauncherForActivityResult(OpenDocument()){ uri ->
+        val importFile:(Uri?)->Unit={ uri ->
             if(uri!=null) scope.launch {
                 busy=true
                 message="Importando histórico…"
-                message=runCatching {
-                    val n=withContext(Dispatchers.IO){
-                        requireNotNull(contentResolver.openInputStream(uri)).bufferedReader().use { db.load(it) }
-                    }
-                    "$n novas reproduções"
-                }.getOrDefault("Falha ao importar. Confira o JSON do Last.fm.")
+                message=withContext(Dispatchers.IO){
+                    importDocument(uri,db){ message=it }
+                }
                 busy=false
             }
         }
+        val picker=rememberLauncherForActivityResult(OpenDocument(),importFile)
+        val alternate=rememberLauncherForActivityResult(GetContent(),importFile)
         val permission=rememberLauncherForActivityResult(StartActivityForResult()){
             if(packageManager.canRequestPackageInstalls()) runCatching { validate(); install() }
                 .onFailure { message="Falha ao validar o APK" }
@@ -96,7 +95,10 @@ class MainActivity:ComponentActivity(){
                     }
                 }
                 if(settings || history.isEmpty()) item{
+                    Column {
                     Button({picker.launch(arrayOf("application/json","text/*","application/octet-stream"))},enabled=!busy){Text("Importar JSON do Last.fm")}
+                    TextButton({alternate.launch("*/*")}, enabled=!busy){Text("Usar outro seletor de arquivos")}
+                    }
                 }
                 if(settings){
                     item {

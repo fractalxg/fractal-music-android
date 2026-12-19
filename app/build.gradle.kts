@@ -14,7 +14,7 @@ android {
         applicationId = "io.github.fractalxg.music"
         minSdk = 26
         targetSdk = 35
-        versionName = providers.gradleProperty("releaseName").orElse("0.1.1").get()
+        versionName = providers.gradleProperty("releaseName").orElse("0.1.3").get()
         versionCode = providers.gradleProperty("releaseCode").orElse("1").get().toInt()
     }
     buildTypes { getByName("debug") { applicationIdSuffix = ".debug" } }
@@ -26,5 +26,12 @@ dependencies {
     implementation("androidx.room:room-ktx:2.6.1")
     kapt("androidx.room:room-compiler:2.6.1")
     implementation("com.google.code.gson:gson:2.11.0")
+    testImplementation("org.robolectric:robolectric:4.14.1")
     testImplementation("junit:junit:4.13.2")
+}
+tasks.withType<Test>().configureEach {
+    systemProperty("robolectric.dependency.repo.url", "https://repo.maven.apache.org/maven2")
+    listOf("https.proxyHost","https.proxyPort","robolectric.dependency.dir").forEach { key ->
+        System.getProperty(key)?.let { systemProperty(key, it) }
+    }
 }
