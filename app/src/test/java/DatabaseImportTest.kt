@@ -16,6 +16,27 @@ import java.io.File
 @Config(sdk=[34],manifest=Config.NONE)
 @SQLiteMode(SQLiteMode.Mode.NATIVE)
 class DatabaseImportTest {
+    @Test fun confirmAfterRoomInsert(){
+        val db=Room.inMemoryDatabaseBuilder(RuntimeEnvironment.getApplication(),MusicDb::class.java).build()
+        try {
+            runBlocking(Dispatchers.IO){
+                val tracker=Tracker()
+                val play=Play(123,"A","B","","player")
+                for(i in 0..20) {
+                    val pending=tracker.sample(play,40000,true,i*1000L,i*1000L) ?: continue
+                    assertEquals(Registration.WRITING,tracker.live!!.registration)
+                    tracker.finish(pending,db.library().save(listOf(pending)).single())
+                }
+                assertEquals(Registration.SAVED,tracker.live!!.registration)
+                db.openHelper.readableDatabase.query("SELECT source FROM Play").use {
+                    assertEquals(1,it.count)
+                    assertTrue(it.moveToFirst())
+                    assertEquals("player",it.getString(0))
+                }
+            }
+        } finally { db.close() }
+    }
+
     @Test fun importTwice() {
         val context=RuntimeEnvironment.getApplication()
         val path=System.getenv("HISTORY_SAMPLE")

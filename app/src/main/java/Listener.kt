@@ -11,48 +11,61 @@ class Listener:NotificationListenerService(){
     private val handler=Handler(Looper.getMainLooper())
     private val writer=Executors.newSingleThreadExecutor()
     private val sessions by lazy { getSystemService(MediaSessionManager::class.java) }
-    private var current:Play?=null
-    private var heard=0L
-    private var last=0L
-    private var position=-1L
-    private var saved=false
+    private val tracker=Tracker()
+    private val prefs by lazy { getSharedPreferences("players",0) }
+    private var connected=false
 
     override fun onListenerConnected(){
+        connected=true
         handler.removeCallbacksAndMessages(null)
         tick()
     }
-    override fun onListenerDisconnected(){ handler.removeCallbacksAndMessages(null) }
+    override fun onListenerDisconnected(){
+        connected=false
+        handler.removeCallbacksAndMessages(null)
+        idle("Scrobbler desconectado")
+    }
     override fun onDestroy(){ onListenerDisconnected(); writer.shutdown(); super.onDestroy() }
+
+    private fun idle(text:String){
+        tracker.reset()
+        monitor.value=Monitor(notice=text)
+    }
+
     private fun tick(){
-        handler.postDelayed({tick()},2000)
-        val prefs=getSharedPreferences("players",0)
-        val active=runCatching { sessions.getActiveSessions(ComponentName(this,Listener::class.java)) }
-            .getOrNull().orEmpty()
-        val player=active.firstOrNull { prefs.getBoolean(it.packageName,false) &&
-            it.playbackState?.state==PlaybackState.STATE_PLAYING }
-        if(player==null){last=0;return}
-        val meta=player.metadata ?: return
-        val artist=meta.getString(Meta.METADATA_KEY_ARTIST) ?: return
-        val title=meta.getString(Meta.METADATA_KEY_TITLE) ?: return
+        if(!connected) return
+        handler.postDelayed({tick()},1000)
+        try { poll() } catch(e:Exception){ idle("Não foi possível consultar a sessão de mídia") }
+    }
+
+    private fun poll(){
+        if(players.values.none { prefs.getBoolean(it,false) }) return idle("Escolha um player em Configurações")
+        val active=sessions.getActiveSessions(ComponentName(this,Listener::class.java))
+            .filter { prefs.getBoolean(it.packageName,false) }
+            .mapNotNull { player -> player.playbackState?.let { player to it } }
+        val (player,state)=active.firstOrNull { it.second.state==PlaybackState.STATE_PLAYING }
+            ?: active.firstOrNull { it.second.state==PlaybackState.STATE_PAUSED || it.second.state==PlaybackState.STATE_BUFFERING }
+            ?: return idle("Scrobbler ativo • Aguardando música")
+        val meta=player.metadata ?: return idle("Aguardando dados da faixa")
+        val artist=meta.getString(Meta.METADATA_KEY_ARTIST).orEmpty()
+        val title=meta.getString(Meta.METADATA_KEY_TITLE).orEmpty()
         val album=meta.getString(Meta.METADATA_KEY_ALBUM).orEmpty()
         val duration=meta.getLong(Meta.METADATA_KEY_DURATION)
-        if(duration<=30000 || title.isBlank() || artist.isBlank()) return
-        val state=player.playbackState ?: return
+        val playing=state.state==PlaybackState.STATE_PLAYING
         val now=SystemClock.elapsedRealtime()
-        val pos=if(state.position<0 || state.lastPositionUpdateTime<=0) -1L else
+        val pos=if(!playing || state.position<0 || state.lastPositionUpdateTime<=0) state.position else
             state.position+((now-state.lastPositionUpdateTime)*state.playbackSpeed).toLong()
         val row=Play(System.currentTimeMillis()/1000,artist,title,album,player.packageName)
-        if(current?.copy(time=row.time)!=row || (position>=duration-5000 && pos in 0L..4000L)){
-            current=row
-            heard=0
-            saved=false
-        } else if(last>0) heard+=(now-last).coerceIn(0L,3000L)
-        last=now
-        position=pos
-        if(!saved && heard>=minOf(240000L,duration/2)){
-            val play=current ?: return
-            saved=true
-            writer.execute { MusicDb.get(this).library().save(listOf(play)) }
+        val pending=tracker.sample(row,duration,playing,now,pos)
+        monitor.value=Monitor(tracker.live)
+        if(pending!=null) writer.execute {
+            val id=runCatching { MusicDb.get(this).library().save(listOf(pending)).single() }.getOrNull()
+            handler.post {
+                if(connected && tracker.live?.play===pending){
+                    tracker.finish(pending,id)
+                    monitor.value=Monitor(tracker.live)
+                }
+            }
         }
     }
 }

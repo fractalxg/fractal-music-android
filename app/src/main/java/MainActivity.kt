@@ -22,6 +22,7 @@ import kotlinx.coroutines.*
 import java.time.*
 import java.time.format.DateTimeFormatter
 
+val players=mapOf("YouTube Music" to "com.google.android.apps.youtube.music","Spotify" to "com.spotify.music","YouTube" to "com.google.android.youtube","Poweramp" to "com.maxmpz.audioplayer","VLC" to "org.videolan.vlc")
 private val mint=Color(0xFF8DF2CE)
 private val night=Color(0xFF101419)
 class MainActivity:ComponentActivity(){
@@ -87,6 +88,7 @@ class MainActivity:ComponentActivity(){
             }
             if(message.isNotBlank()) Text(message,color=mint)
             LazyColumn(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(10.dp)){
+                item { NowPlaying { settings=true } }
                 item {
                     Column(Modifier.fillMaxWidth().background(Brush.linearGradient(listOf(mint,Color(0xFF88A8F6))),RoundedCornerShape(24.dp)).padding(22.dp)){
                         Text(if(days==0)"TODO O HISTÓRICO" else "ÚLTIMOS $days DIAS",color=night,letterSpacing=2.sp,fontSize=11.sp)
@@ -103,7 +105,7 @@ class MainActivity:ComponentActivity(){
                         Text("Escolha os players e autorize o acesso às notificações. O app consulta as sessões de mídia e salva o histórico neste celular.")
                         TextButton({startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))}){Text("Acesso às notificações")}
                         val prefs=getSharedPreferences("players",0)
-                        for((name,id) in mapOf("YouTube Music" to "com.google.android.apps.youtube.music","Spotify" to "com.spotify.music","YouTube" to "com.google.android.youtube","Poweramp" to "com.maxmpz.audioplayer","VLC" to "org.videolan.vlc")){
+                        for((name,id) in players){
                             var on by remember(id){ mutableStateOf(prefs.getBoolean(id,false)) }
                             Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){
                                 Text(name,Modifier.padding(top=10.dp))

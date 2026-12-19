@@ -10,6 +10,10 @@ Histórico musical local para Android 8 ou superior. Versão experimental.
 
 O histórico fica no aparelho. Guarde a exportação original. Desinstalar ou limpar os dados remove a biblioteca, incluindo os registros novos. Ainda não há backup integrado ou importação CSV.
 
+## Tocando agora
+
+O cartão mostra o player, a faixa e o tempo acompanhado. A barra indica o progresso até o registro, não a posição da faixa. A meta é metade da duração ou quatro minutos, o que ocorrer primeiro. O serviço verifica a sessão a cada segundo. Pausas e espera por dados não somam tempo. A confirmação aparece após a gravação local.
+
 ## Gêneros
 
 Em **Gêneros → Buscar gêneros**, o app consulta o MusicBrainz por identificador dos artistas do período, começando pelos mais ouvidos. Mantenha a aba aberta durante a busca. Você pode interromper e continuar depois. O app guarda o resultado localmente por nome de artista. Nomes sem identificador ou com identificadores conflitantes precisam de classificação manual em **Editar**. Apague o campo e salve para permitir nova consulta.
