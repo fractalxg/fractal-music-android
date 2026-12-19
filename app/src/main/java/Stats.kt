@@ -8,7 +8,15 @@ data class Stats(
     val previous:Int?,val start:LocalDate,val end:LocalDate
 )
 
-fun statistics(history:List<Play>,days:Int,today:LocalDate,zone:ZoneId):Stats {
+const val LAST_24_HOURS=1
+fun statistics(history:List<Play>,days:Int,today:LocalDate,zone:ZoneId,now:Instant=Instant.now()):Stats {
+    if(days==LAST_24_HOURS){
+        val cutoff=now.epochSecond-86400L
+        val current=history.filter { it.time>cutoff && it.time<=now.epochSecond }
+        val prior=history.count { it.time>cutoff-86400L && it.time<=cutoff }
+        return statistics(current,0,now.atZone(zone).toLocalDate(),zone).copy(
+            previous=prior,span=1,start=Instant.ofEpochSecond(cutoff+1).atZone(zone).toLocalDate())
+    }
     val start=if(days>0) today.minusDays(days-1L) else history.minOfOrNull { it.time }
         ?.let { Instant.ofEpochSecond(it).atZone(zone).toLocalDate() } ?: today
     val before=start.minusDays(days.toLong())

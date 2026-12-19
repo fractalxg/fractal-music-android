@@ -9,6 +9,17 @@ class CatalogTest {
     private val other=p.copy(time=11,artist="Outro",cover="")
     private val recent=p.copy(time=12,cover="",artistId="")
     private val catalog=Catalog(listOf(p,other,recent))
+    @Test fun mosaicUsesOnlySelectedPlaysAndCombinesMatchingCovers(){
+        val single=p.copy(album="",title="Single",cover=url.replace("a".repeat(32),"b".repeat(32)))
+        val all=Catalog(listOf(p,recent,single,other))
+        val tiles=mosaic(listOf(recent,single,p,other),all)
+        assertEquals(listOf(2,1),tiles.map { it.plays })
+        assertEquals(Kind.ALBUM,tiles.first().ref.kind)
+        assertEquals(Kind.SONG,tiles.last().ref.kind)
+        assertEquals(listOf(single.cover),mosaic(listOf(single),all).map { it.url })
+        assertTrue(mosaic(listOf(other),all).isEmpty())
+    }
+
     @Test fun findAcrossCredits(){
         assertEquals(2,catalog.search("coracao",null).size)
         assertEquals(2,catalog.search("  BANDA coração ",Kind.SONG).single().count)

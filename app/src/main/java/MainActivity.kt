@@ -110,8 +110,12 @@ class MainActivity:ComponentActivity(){
         var today by remember { mutableStateOf(LocalDate.now()) }
         LaunchedEffect(Unit){while(true){delay(60000);today=LocalDate.now()}}
         val zone=ZoneId.systemDefault()
-        val stats by produceState(statistics(emptyList(),days,today,zone),history,days,today,zone){
-            value=withContext(Dispatchers.Default){ statistics(history,days,today,zone) }
+        val stats by produceState(statistics(emptyList(),days,today,zone),history,days,today,zone,if(days==LAST_24_HOURS) page else 0){
+            do {
+                value=withContext(Dispatchers.Default){ statistics(history,days,today,zone) }
+                if(days!=LAST_24_HOURS) break
+                delay(30000)
+            } while(isActive)
         }
         val rows=stats.rows
         val category=if(page==1 && tab<3) tab else -1
@@ -144,19 +148,19 @@ class MainActivity:ComponentActivity(){
             }
             if(message.isNotBlank()) Text(message,color=mint,modifier=Modifier.padding(horizontal=16.dp).clickable { if(!busy) message="" })
             Box(Modifier.fillMaxWidth().padding(horizontal=16.dp)){
-                NowPlaying(catalog,page){ page=4 }
+                NowPlaying(catalog){ page=4 }
             }
             val scroll=rememberLazyListState()
             LaunchedEffect(page,tab,days){scroll.scrollToItem(0)}
             LazyColumn(Modifier.weight(1f),state=scroll,contentPadding=PaddingValues(horizontal=16.dp,vertical=8.dp),verticalArrangement=Arrangement.spacedBy(10.dp)){
                 if(!settings) item {
                     Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(8.dp)){
-                        for(n in listOf(0,7,30,90,180,365)) FilterChip(days==n,{days=n},{Text(if(n==0)"Tudo" else "$n d")})
+                        for(n in listOf(0,LAST_24_HOURS,7,30,90,180,365)) FilterChip(days==n,{days=n},{Text(when(n){0->"Tudo"; LAST_24_HOURS->"24 h"; else->"$n d"})})
                     }
                 }
                 if(page==0) item {
                     Column(Modifier.fillMaxWidth().background(Brush.linearGradient(listOf(mint,Color(0xFF88A8F6))),RoundedCornerShape(24.dp)).padding(22.dp)){
-                        Text(if(days==0)"TODO O HISTÓRICO" else "ÚLTIMOS $days DIAS",color=night,letterSpacing=2.sp,fontSize=11.sp)
+                        Text(when(days){0->"TODO O HISTÓRICO"; LAST_24_HOURS->"ÚLTIMAS 24 HORAS"; else->"ÚLTIMOS $days DIAS"},color=night,letterSpacing=2.sp,fontSize=11.sp)
                         Text("%,d".format(rows.size),color=night,fontSize=46.sp,fontWeight=FontWeight.Black)
                         Text("reproduções  /  "+stats.artists+" artistas",color=night)
                     }
@@ -197,6 +201,7 @@ class MainActivity:ComponentActivity(){
                     item { Text("Nenhuma reprodução neste período.") }
                 } else if(page==0){
                     item { Summary(stats) }
+                    if(images) item(key="covers-$days"){ CoverMosaic(rows,catalog,open) }
                     item { ActivityChart(stats) }
                 } else if(page==2){
                     item { CalendarChart(stats) }

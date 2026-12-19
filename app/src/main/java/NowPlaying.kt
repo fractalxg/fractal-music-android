@@ -1,20 +1,21 @@
 package io.github.fractalxg.music
 
+import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.clickable
-import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.Alignment
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.ui.Modifier
+import androidx.compose.ui.*
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.*
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.*
 
 private fun clock(ms:Long)="%d:%02d".format(ms/60000,ms/1000%60)
 
 @Composable
-fun NowPlaying(catalog:Catalog,page:Int,settings:()->Unit){
+fun NowPlaying(catalog:Catalog,settings:()->Unit){
     val status by monitor.collectAsState()
     val live=status.track
     val accent=MaterialTheme.colorScheme.primary
@@ -23,46 +24,50 @@ fun NowPlaying(catalog:Catalog,page:Int,settings:()->Unit){
         return
     }
     val player=players.entries.firstOrNull { it.value==live.play.source }?.key ?: live.play.source
-    val small=LocalConfiguration.current.screenHeightDp<640
-    var expanded by remember(page,small){mutableStateOf(page==0 && !small)}
-    val fraction=if(live.eligible) (live.heard.toFloat()/live.goal).coerceAtMost(1f) else 0f
-    val state=if(live.playing) "● Tocando agora" else "Ⅱ Em pausa"
+    val fraction=if(live.eligible) (live.heard.toFloat()/live.goal).coerceIn(0f,1f) else 0f
+    val tint=if(live.playing) accent else Color(0xFFFFCA92)
     val label=when(live.registration){
-                Registration.WRITING -> "Salvando…"
-                Registration.SAVED -> "✓ Scrobble registrado"
-                Registration.DUPLICATE -> "Já estava no histórico"
-                Registration.ERROR -> "Falha ao salvar o scrobble"
-                Registration.WAITING -> when {
-                    live.duration<=0 -> "Aguardando duração do player"
-                    live.duration<=30000 -> "Faixas de até 30 s não são registradas"
-                    !live.eligible -> "Aguardando título e artista"
-                    else -> "Scrobbler ativo"
+        Registration.WRITING -> "Salvando…"
+        Registration.SAVED -> "✓ Scrobble registrado"
+        Registration.DUPLICATE -> "Já estava no histórico"
+        Registration.ERROR -> "Falha ao salvar o scrobble"
+        Registration.WAITING -> when {
+            live.duration<=0 -> "Aguardando duração do player"
+            live.duration<=30000 -> "Faixas de até 30 s não são registradas"
+            !live.eligible -> "Aguardando título e artista"
+            else -> "Meta do scrobble · ${clock(live.goal)}"
+        }
+    }
+    val shape=RoundedCornerShape(20.dp)
+    Column(Modifier.fillMaxWidth().clip(shape)
+        .background(Brush.linearGradient(listOf(Color(0xFF173A39),Color(0xFF1A2237))))
+        .border(1.dp,Color.White.copy(alpha=.09f),shape).padding(14.dp),
+        verticalArrangement=Arrangement.spacedBy(9.dp)){
+        Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(13.dp)){
+            Artwork(live.play.ref(Kind.SONG),catalog.cover(live.play),72.dp)
+            Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(2.dp)){
+                Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(6.dp)){
+                    Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(2.dp)){
+                        for(h in if(live.playing) listOf(6,13,9,5) else listOf(10,10))
+                            Box(Modifier.width(2.dp).height(h.dp).background(tint,RoundedCornerShape(1.dp)))
+                    }
+                    Text(if(live.playing)"Tocando agora" else "Em pausa",color=tint,
+                        style=MaterialTheme.typography.labelMedium,fontWeight=FontWeight.Bold,maxLines=1)
+                    Text("·  $player",color=Color(0xFFC0CFE2),fontSize=11.sp,maxLines=1,overflow=TextOverflow.Ellipsis)
                 }
+                Text(live.play.title.ifBlank { "Título indisponível" },fontWeight=FontWeight.Bold,
+                    fontSize=20.sp,lineHeight=24.sp,maxLines=1,overflow=TextOverflow.Ellipsis)
+                Text(live.play.artist.ifBlank { "Artista indisponível" },color=Color(0xFFCCD7DF),
+                    fontSize=14.sp,maxLines=1,overflow=TextOverflow.Ellipsis)
             }
-    Card(Modifier.fillMaxWidth().clickable(onClickLabel=if(expanded)"Recolher" else "Expandir"){
-        expanded=!expanded
-    }){
-        Column(Modifier.padding(horizontal=12.dp,vertical=8.dp),verticalArrangement=Arrangement.spacedBy(4.dp)){
-            Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(10.dp)){
-                if(!small || expanded) Artwork(live.play.ref(Kind.SONG),catalog.cover(live.play),if(expanded)64.dp else 44.dp)
-                Column(Modifier.weight(1f)){
-                    Text("$state · $player",color=accent,style=MaterialTheme.typography.labelMedium,maxLines=1,overflow=TextOverflow.Ellipsis)
-                    val title=live.play.title.ifBlank { "Título indisponível" }
-                    val artist=live.play.artist.ifBlank { "Artista indisponível" }
-                    Text(if(expanded) title else "$title · $artist",fontWeight=FontWeight.Bold,
-                        style=if(expanded) MaterialTheme.typography.titleLarge else MaterialTheme.typography.bodyMedium,
-                        maxLines=if(expanded)2 else 1,overflow=TextOverflow.Ellipsis)
-                    if(expanded) Text(artist,maxLines=1,overflow=TextOverflow.Ellipsis)
-                }
-                Text(if(expanded)"⌃" else "⌄",color=accent)
-            }
-            if(live.eligible) LinearProgressIndicator(progress={fraction},modifier=Modifier.fillMaxWidth())
-            if(expanded && live.eligible) Text("${clock(live.heard)} ouvidos  ·  Meta ${clock(live.goal)}  ·  ${(fraction*100).toInt()}%",
-                style=MaterialTheme.typography.bodySmall)
-            val compact=if(!expanded && live.eligible && live.registration==Registration.WAITING)
-                "${clock(live.heard)} / ${clock(live.goal)} · ${(fraction*100).toInt()}%" else label
-            Text(compact,color=if(live.registration==Registration.ERROR) MaterialTheme.colorScheme.error else accent,
-                style=MaterialTheme.typography.labelMedium,maxLines=1,overflow=TextOverflow.Ellipsis)
+        }
+        if(live.eligible) LinearProgressIndicator(progress={fraction},color=tint,
+            trackColor=Color.White.copy(alpha=.14f),modifier=Modifier.fillMaxWidth().height(5.dp))
+        Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(6.dp)){
+            Text(label,Modifier.weight(1f),color=if(live.registration==Registration.ERROR) MaterialTheme.colorScheme.error else accent,
+                style=MaterialTheme.typography.labelMedium)
+            if(live.eligible) Text("${clock(live.heard)}  ·  ${(fraction*100).toInt()}%",
+                style=MaterialTheme.typography.labelMedium,fontWeight=FontWeight.Bold)
         }
     }
 }

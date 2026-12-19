@@ -12,7 +12,9 @@ O histórico fica no aparelho. Guarde a exportação original. Desinstalar ou li
 
 ## Painel e análises
 
-Use o filtro de dias no topo para mudar o intervalo em todas as abas. Os dias seguem o fuso local e incluem hoje. A comparação usa o mesmo número de dias imediatamente anteriores. A média inclui os dias sem escutas. O tempo estimado usa 3min30 por registro e não mede a duração real.
+Use o filtro de dias no topo para mudar o intervalo em todas as abas. A opção **24 h** conta as últimas 24 horas corridas e compara com as 24 horas anteriores. Ela é recalculada a cada 30 segundos. Os demais períodos em dias seguem o fuso local e incluem hoje. A comparação usa o mesmo número de dias imediatamente anteriores. A média inclui os dias sem escutas. O tempo estimado usa 3min30 por registro e não mede a duração real.
+
+Abaixo de **Seu ritmo**, deslize horizontalmente para ver as capas disponíveis do período, ordenadas por reproduções e sem repetir imagens. Toque numa capa para abrir o álbum ou a faixa. Essa seção depende das imagens online e aparece quando há capas disponíveis.
 
 Toque nas barras diárias, nas datas do calendário e nas colunas do mapa de calor para ver contagens. Em Análises, alterne entre meses e anos e arraste o controle do gráfico. O gráfico de gêneros considera só as reproduções classificadas.
 
@@ -28,7 +30,7 @@ Em **Ajustes → Salvar backup**, escolha uma pasta segura. O arquivo JSON cont�
 
 ## Tocando agora
 
-O cartão fica fixo nas cinco abas, mesmo durante a rolagem. Toque nele para expandir ou recolher. Ele mostra o player, a faixa e o tempo acompanhado. A barra indica o progresso até o registro, não a posição da faixa. A meta é metade da duração ou quatro minutos, o que ocorrer primeiro. O serviço verifica a sessão a cada segundo. Pausas e espera por dados não somam tempo. A confirmação aparece após a gravação local.
+O cartão fica fixo nas cinco abas, mesmo durante a rolagem. Há uma única apresentação em todas as abas. Ele mostra o player, a faixa e o tempo acompanhado. A barra indica o progresso até o registro, não a posição da faixa. A meta é metade da duração ou quatro minutos, o que ocorrer primeiro. O serviço verifica a sessão a cada segundo. Pausas e espera por dados não somam tempo. A confirmação aparece após a gravação local.
 
 ## Gêneros
 

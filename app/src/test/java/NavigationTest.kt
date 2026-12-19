@@ -33,8 +33,11 @@ class NavigationTest {
         val track=LiveTrack(Play(123,"Banda","Teste","","com.spotify.music"),100000,20000)
         try {
             monitor.value=Monitor(track)
+            ui.onNodeWithText("24 h").performClick()
             for(section in listOf("Início","Rankings","Análises","Histórico","Ajustes")){
                 ui.onNodeWithText(section).performClick()
+                if(section!="Ajustes") ui.onNodeWithText("24 h").assertIsSelected()
+                ui.onNodeWithText("Meta",substring=true).assertIsDisplayed()
                 ui.onNodeWithText("Tocando agora",substring=true).assertIsDisplayed()
                 ui.onNodeWithText("Teste",substring=true).assertIsDisplayed()
             }
@@ -42,7 +45,6 @@ class NavigationTest {
             ui.onNodeWithText("Tocando agora",substring=true).assertIsDisplayed()
             monitor.value=Monitor(track.copy(playing=false))
             ui.onNodeWithText("Em pausa",substring=true).assertIsDisplayed()
-            ui.onNodeWithText("Em pausa",substring=true).performClick()
             ui.onNodeWithText("Meta",substring=true).assertIsDisplayed()
             monitor.value=Monitor(track.copy(registration=Registration.SAVED))
             ui.onNodeWithText("Scrobble registrado",substring=true).assertIsDisplayed()
