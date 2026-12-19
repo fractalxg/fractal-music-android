@@ -29,6 +29,7 @@ class MetadataTest {
     @Test fun backgroundResume(){
         val ctx=RuntimeEnvironment.getApplication()
         val db=MusicDb.get(ctx)
+        kotlinx.coroutines.runBlocking(Dispatchers.IO){db.clearAllTables()}
         val genres=ctx.getSharedPreferences("genres",0)
         val photos=ctx.getSharedPreferences("portraits",0)
         val calls=mutableListOf<String>()

@@ -210,11 +210,13 @@ class MainActivity:ComponentActivity(){
                     }
                 } else if(rows.isEmpty()){
                     item { Text("Nenhuma reprodução neste período.") }
+                    if(page==2 && (stats.previous ?: 0)>0) item(key="insights-$days"){ Insights(history,stats,catalog,open) }
                 } else if(page==0){
                     item { Summary(stats) }
                     if(images) item(key="covers-$days"){ CoverMosaic(rows,catalog,open) }
                     item { ActivityChart(stats) }
                 } else if(page==2){
+                    item(key="insights-$days"){ Insights(history,stats,catalog,open) }
                     item { CalendarChart(stats) }
                     item { Hours(stats) }
                     item { Trend(stats) }

@@ -16,6 +16,20 @@ class NavigationTest {
     }
     @get:Rule(order=1) val ui=createAndroidComposeRule<MainActivity>()
 
+    @Test fun insightsSwitchToSongs(){
+        val db=MusicDb.get(ui.activity)
+        val t=System.currentTimeMillis()/1000-120
+        kotlinx.coroutines.runBlocking(kotlinx.coroutines.Dispatchers.IO){
+            db.library().save(listOf(Play(t,"Banda","Faixa nova",""),Play(t-10,"Outra","Faixa B","")))
+        }
+        ui.onNodeWithText("Análises").performClick()
+        ui.waitUntil(5000){ ui.onAllNodesWithText("Seu período em resumo").fetchSemanticsNodes().isNotEmpty() }
+        ui.onNodeWithText("Diversidade de artistas · 100%").assertExists()
+        ui.onNodeWithText("Músicas").performScrollTo().performClick()
+        ui.onNodeWithText("Faixa nova").performScrollTo().performClick()
+        ui.onNodeWithText("Fechar").assertExists()
+    }
+
     @Test fun searchOpensSongAndArtist(){
         val db=MusicDb.get(ui.activity)
         kotlinx.coroutines.runBlocking(kotlinx.coroutines.Dispatchers.IO){ db.library().save(listOf(Play(1700000000,"Banda Azul","Coração","Disco Azul"))) }

@@ -23,7 +23,7 @@ private val br=Locale.forLanguageTag("pt-BR")
 private val dateFmt=DateTimeFormatter.ofPattern("dd/MM/yy")
 private val monthFmt=DateTimeFormatter.ofPattern("MMMM yyyy",br)
 
-@Composable private fun Panel(title:String,block:@Composable ColumnScope.()->Unit){
+@Composable internal fun Panel(title:String,block:@Composable ColumnScope.()->Unit){
     Surface(color=Color(0xFF1C232C),shape=RoundedCornerShape(20.dp)){
         Column(Modifier.fillMaxWidth().padding(16.dp),verticalArrangement=Arrangement.spacedBy(10.dp)){
             Text(title,fontWeight=FontWeight.Bold,fontSize=18.sp)
