@@ -5,6 +5,8 @@ plugins {
     id("org.jetbrains.kotlin.kapt") version "2.0.21"
 }
 android {
+    compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
+    kotlinOptions { jvmTarget = "17" }
     namespace = "io.github.fractalxg.music"
     compileSdk = 35
     buildToolsVersion = "35.0.0"
@@ -12,7 +14,7 @@ android {
         applicationId = "io.github.fractalxg.music"
         minSdk = 26
         targetSdk = 35
-        versionName = providers.gradleProperty("releaseName").orElse("0.1.0").get()
+        versionName = providers.gradleProperty("releaseName").orElse("0.1.1").get()
         versionCode = providers.gradleProperty("releaseCode").orElse("1").get().toInt()
     }
     buildTypes { getByName("debug") { applicationIdSuffix = ".debug" } }

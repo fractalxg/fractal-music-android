@@ -39,7 +39,8 @@ class Listener:NotificationListenerService(){
         if(duration<=30000 || title.isBlank() || artist.isBlank()) return
         val state=player.playbackState ?: return
         val now=SystemClock.elapsedRealtime()
-        val pos=state.position+(now-state.lastPositionUpdateTime)*state.playbackSpeed.toLong()
+        val pos=if(state.position<0 || state.lastPositionUpdateTime<=0) -1L else
+            state.position+((now-state.lastPositionUpdateTime)*state.playbackSpeed).toLong()
         val row=Play(System.currentTimeMillis()/1000,artist,title,album,player.packageName)
         if(current?.copy(time=row.time)!=row || (position>=duration-5000 && pos in 0L..4000L)){
             current=row

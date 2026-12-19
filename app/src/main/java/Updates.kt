@@ -43,11 +43,13 @@ fun latest():Release? {
 fun Context.apk()=File(cacheDir,"updates/update.apk")
 @Suppress("DEPRECATION")
 fun Context.validate(){
-    val flags=PackageManager.GET_SIGNATURES
+    val flags=if(android.os.Build.VERSION.SDK_INT>=28) PackageManager.GET_SIGNING_CERTIFICATES else PackageManager.GET_SIGNATURES
     val next=requireNotNull(packageManager.getPackageArchiveInfo(apk().path,flags))
     val installed=packageManager.getPackageInfo(packageName,flags)
     require(next.packageName==packageName && next.versionCode>installed.versionCode)
-    require(!installed.signatures.isNullOrEmpty() && installed.signatures.contentEquals(next.signatures))
+    fun signers(info:android.content.pm.PackageInfo) = if(android.os.Build.VERSION.SDK_INT>=28) info.signingInfo?.apkContentsSigners else info.signatures
+    val expected=signers(installed)
+    require(!expected.isNullOrEmpty() && expected.contentEquals(signers(next)))
 }
 
 fun Context.download(r:Release,progress:(Int)->Unit) {
