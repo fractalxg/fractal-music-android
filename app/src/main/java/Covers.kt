@@ -133,6 +133,7 @@ class CoverWorker(context:Context,params:WorkerParameters):CoroutineWorker(conte
                     }
                 } catch(e:CancellationException){throw e}
                 catch(e:Exception){
+                    ctx.audit("cover",if(e is Throttled)"MusicBrainz ocupado" else "Consulta indisponível")
                     unknown.forEach(::failed)
                     wait=(e as? Throttled)?.seconds ?: 30
                     break
@@ -153,6 +154,7 @@ class CoverWorker(context:Context,params:WorkerParameters):CoroutineWorker(conte
                     val key=ref.coverKey()
                     val error=result.exceptionOrNull()
                     if(error!=null){
+                        ctx.audit("cover",if(error is Throttled)"Arquivo de capas ocupado" else "Erro no download")
                         failed(ref)
                         if(error is Throttled) wait=maxOf(wait,error.seconds)
                         else if(errors.getInt(key,0)>=4){

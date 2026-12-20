@@ -213,6 +213,7 @@ class MainActivity:ComponentActivity(){
                 }
                 if(settings){
                     item {
+                        Diagnostics()
                         Text("Imagens",fontSize=21.sp)
                         Row(verticalAlignment=androidx.compose.ui.Alignment.CenterVertically){
                             Text("Carregar imagens online",Modifier.weight(1f))
@@ -280,11 +281,11 @@ class MainActivity:ComponentActivity(){
                 scope.launch {
                     busy=true
                     runCatching {
-                        withContext(Dispatchers.IO){ download(r){message="Baixando $it%"} }
+                        withContext(Dispatchers.IO){ download(r){message="Baixando $it%"} };audit("update","Download concluído")
                         message=""
                         if(packageManager.canRequestPackageInstalls()) install()
                         else permission.launch(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,Uri.parse("package:$packageName")))
-                    }.onFailure {message="Atualização falhou. Tente novamente."}
+                    }.onFailure {audit("update","Falha ao baixar, validar ou abrir o APK");message="Atualização falhou. Tente novamente."}
                     busy=false
                 }
             }){Text("v"+BuildConfig.VERSION_NAME+ (release?.let {"   •   Atualizar para "+it.name} ?: if(BuildConfig.DEBUG)" • teste" else ""))}

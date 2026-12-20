@@ -6,7 +6,10 @@ on:
 permissions:
   contents: read
 jobs:
+  quality:
+    uses: ./.github/workflows/quality.yml
   release:
+    needs: quality
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -14,18 +17,18 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: 17
       - uses: gradle/actions/setup-gradle@v4
-      - name: Compilar e testar
+      - name: Compilar versão final
         run: |
           set -eu
           [[ "$GITHUB_REF" =~ ^refs/tags/v(0|[1-9][0-9]*)\.(0|[1-9][0-9]{0,2})\.(0|[1-9][0-9]{0,2})$ ]]
           code=$((BASH_REMATCH[1]*1000000+BASH_REMATCH[2]*1000+BASH_REMATCH[3]))
           ((code > 0 && code <= 2100000000))
-          ./gradlew :app:testDebugUnitTest :app:assembleRelease -PreleaseName="${GITHUB_REF_NAME#v}" -PreleaseCode="$code"
+          ./gradlew :app:assembleRelease -PreleaseName="${GITHUB_REF_NAME#v}" -PreleaseCode="$code"
       - name: Assinar e conferir certificado
         env:
           KEY: ${{ secrets.ANDROID_KEYSTORE_B64 }}

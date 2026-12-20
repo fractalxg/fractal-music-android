@@ -1,0 +1,44 @@
+name: Qualidade Android
+on:
+  workflow_call:
+  workflow_dispatch:
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Testes locais, estresse e APKs de teste
+        run: ./gradlew :app:testDebugUnitTest :app:assembleDebug :app:assembleDebugAndroidTest
+      - name: Permitir aceleração do emulador
+        run: sudo chmod 666 /dev/kvm
+      - name: Android 14
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: default
+          arch: x86_64
+          profile: pixel_4
+          disable-animations: true
+          script: bash ci/device.sh
+      - name: Relatórios, métricas e capturas
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: qualidade-android-${{ github.run_attempt }}
+          retention-days: 14
+          path: |
+            evidence/
+            app/build/reports/tests/testDebugUnitTest/
+            app/build/test-results/testDebugUnitTest/TEST-*.xml

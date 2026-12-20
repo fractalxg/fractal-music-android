@@ -102,6 +102,7 @@ class MetadataWorker(context:Context,params:WorkerParameters):CoroutineWorker(co
                 errors.edit().remove(a.artist).apply()
             } catch(e:CancellationException){throw e}
             catch(e:Exception){
+                ctx.audit("metadata",if(e is Throttled)"Serviço ocupado" else "Erro na consulta")
                 val failures=errors.getInt(a.artist,0)+1
                 errors.edit().putInt(a.artist,failures).apply()
                 if(e !is Throttled && failures>=3){

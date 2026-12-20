@@ -60,6 +60,11 @@ class Listener:NotificationListenerService(){
         monitor.value=Monitor(tracker.live)
         if(pending!=null) writer.execute {
             val id=runCatching { MusicDb.get(this).library().save(listOf(pending.copy(durationMs=duration.coerceIn(0,86400000)))).single() }.getOrNull()
+            when(id){
+                null -> audit("writeError","Falha ao salvar no banco")
+                -1L -> audit("write","Duplicado ignorado")
+                else -> audit("write","Salvo")
+            }
             if(id!=null && id!=-1L) { scheduleMetadata(); runCatching { refreshWidgets() } }
             handler.post {
                 if(connected && tracker.live?.play===pending){
