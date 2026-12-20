@@ -16,9 +16,24 @@ class DeviceTest {
 
     private fun capture(name:String){
         ui.waitForIdle()
-        val image=requireNotNull(instrumentation.uiAutomation.takeScreenshot())
+        val raw=requireNotNull(instrumentation.uiAutomation.takeScreenshot())
+        val image=if(raw.config==Bitmap.Config.HARDWARE)
+            requireNotNull(raw.copy(Bitmap.Config.ARGB_8888,false)).also {raw.recycle()} else raw
         try {
             ctx.openFileOutput("$name.png",0).use { check(image.compress(Bitmap.CompressFormat.PNG,100,it)) }
+            // Ignore system bars. A uniform frame is not a useful visual artifact.
+            var min=255
+            var max=0
+            for(y in image.height/8 until image.height*7/8 step 4){
+                for(x in 0 until image.width step 4){
+                    val pixel=image.getPixel(x,y)
+                    val value=(android.graphics.Color.red(pixel)+android.graphics.Color.green(pixel)+
+                        android.graphics.Color.blue(pixel))/3
+                    min=minOf(min,value)
+                    max=maxOf(max,value)
+                }
+            }
+            check(max-min>=40){"Captura sem contraste em $name"}
         } finally { image.recycle() }
     }
 

@@ -71,3 +71,11 @@ Em **Sobre o artista**, toque em **Buscar biografia**. O app usa o nome ou ident
 - **Ajustes**. Escolha as seções do início e as cores derivadas da capa no player. Para adicionar os widgets Hoje e Última música, abra o seletor de widgets da tela inicial do Android. Eles exibem o total desde a meia-noite ou o registro mais recente. O sistema pode atrasar atualizações periódicas.
 - **Backup diário opcional**. Selecione um arquivo novo em Ajustes. A tarefa usa o agendamento do Android e atualiza o mesmo JSON com histórico e gêneros quando a bateria permite. O arquivo fica sem senha no local escolhido, que pode incluir um serviço de nuvem. Desativar a tarefa mantém a cópia. Guarde também backups manuais independentes. A versão 1.0.0 lê os backups anteriores.
 - **Desempenho**. O monitor reduz a frequência de consultas sem sessão ativa. Os widgets usam consultas de contagem e último registro. Cards antigos no cache são limpos no próximo compartilhamento após 24 h.
+
+## Qualidade e diagnóstico
+
+Em **Ajustes → Diagnóstico**, confira o acesso às notificações, players, sessão, registro de escutas, filas, falhas recentes e backup. O painel consulta dados locais e mostra os eventos registrados a partir da versão 1.0.1.
+
+O workflow **Qualidade Android** roda em pull requests para main, manualmente e antes de publicar tags. A suíte JVM inclui um cenário com 100 mil registros sintéticos. O emulador Android 14 usa um pacote debug vazio, sem histórico real. A instrumentação navega entre telas e grava capturas e métricas. No GitHub Actions, baixe o artefato `qualidade-android` da execução em até 14 dias. O teste rejeita capturas sem contraste. A revisão de detalhes do layout é manual. Os tempos e a memória são indicadores para investigação, sem limites de regressão calibrados.
+
+Use `./gradlew :app:testDebugUnitTest` para testes locais. Em um emulador descartável vazio, compile `./gradlew :app:assembleDebug :app:assembleDebugAndroidTest` e execute `bash ci/device.sh`. Descarte o emulador antes de repetir. [Guia reutilizável para outros apps Android](docs/GUIA-QUALIDADE-ANDROID.md).

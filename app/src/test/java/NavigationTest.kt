@@ -88,6 +88,7 @@ class NavigationTest {
         ui.onNode(hasSetTextAction()).performTextInput("coracao")
         ui.waitUntil(5000){ ui.onAllNodesWithText("Coração").fetchSemanticsNodes().isNotEmpty() }
         ui.onNodeWithText("Coração").performClick()
+        ui.waitUntil(10000){ ui.onAllNodesWithText("Primeira",substring=true).fetchSemanticsNodes().isNotEmpty() }
         ui.onNodeWithText("Primeira",substring=true).assertExists()
         ui.onNodeWithText("Banda Azul").performClick()
         ui.onNodeWithText("Escolher foto").assertExists()
