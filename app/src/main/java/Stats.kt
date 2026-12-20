@@ -10,8 +10,8 @@ data class Stats(
 )
 
 const val LAST_24_HOURS=1
-fun statistics(history:List<Play>,days:Int,today:LocalDate,zone:ZoneId,now:Instant=Instant.now()):Stats {
-    if(days==LAST_24_HOURS){
+fun statistics(history:List<Play>,days:Int,today:LocalDate,zone:ZoneId,now:Instant=Instant.now(),calendar:Boolean=false):Stats {
+    if(days==LAST_24_HOURS && !calendar){
         val cutoff=now.epochSecond-86400L
         val current=history.filter { it.time>cutoff && it.time<=now.epochSecond }
         val prior=history.count { it.time>cutoff-86400L && it.time<=cutoff }

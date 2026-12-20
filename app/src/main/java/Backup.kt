@@ -10,7 +10,7 @@ fun writeBackup(rows:List<Play>, genres:Map<String,String>, output:Writer) {
         w.endObject().name("plays").beginArray()
         rows.forEach { p ->
             w.beginArray().value(p.time).value(p.artist).value(p.title).value(p.album)
-                .value(p.source).value(p.artistId).value(p.cover).endArray()
+                .value(p.source).value(p.artistId).value(p.cover).value(p.durationMs).endArray()
         }
         w.endArray().name("count").value(rows.size.toLong()).endObject()
     }
@@ -36,9 +36,9 @@ fun MusicDb.restoreBackup(input:Reader):Restored {
             while(r.hasNext()){
                 r.beginArray()
                 val p=Play(r.nextLong(),r.nextString(),r.nextString(),r.nextString(),
-                    r.nextString(),r.nextString(),r.nextString())
+                    r.nextString(),r.nextString(),r.nextString(),if(r.hasNext()) r.nextLong() else 0L)
                 r.endArray()
-                require(p.time in 0..253402300799L && p.artist.isNotBlank() && p.title.isNotBlank())
+                require(p.durationMs in 0..86400000L && p.time in 0..253402300799L && p.artist.isNotBlank() && p.title.isNotBlank())
                 batch.add(p)
                 count++
                 if(batch.size==400 || !r.hasNext()){

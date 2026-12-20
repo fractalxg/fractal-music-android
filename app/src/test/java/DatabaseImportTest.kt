@@ -16,6 +16,28 @@ import java.io.File
 @Config(sdk=[34],manifest=Config.NONE)
 @SQLiteMode(SQLiteMode.Mode.NATIVE)
 class DatabaseImportTest {
+    @Test fun upgradeAndBackupCompatibility(){
+        val context=RuntimeEnvironment.getApplication()
+        val file=context.getDatabasePath("legacy.db")
+        file.parentFile?.mkdirs()
+        android.database.sqlite.SQLiteDatabase.openOrCreateDatabase(file,null).use {
+            it.execSQL("CREATE TABLE Play (time INTEGER NOT NULL, artist TEXT NOT NULL, title TEXT NOT NULL, album TEXT NOT NULL, source TEXT NOT NULL, artistId TEXT NOT NULL, cover TEXT NOT NULL, PRIMARY KEY(time,artist,title,album))")
+            it.execSQL("INSERT INTO Play VALUES (100,'A','B','C','Last.fm','','')")
+            it.version=1
+        }
+        val db=Room.databaseBuilder(context,MusicDb::class.java,"legacy.db").addMigrations(MusicDb.migration).allowMainThreadQueries().build()
+        try {
+            assertEquals(Play(100,"A","B","C"),db.library().snapshot().single())
+            val old="""{"fractalMusic":1,"genres":{},"plays":[[200,"D","E","","Last.fm","",""]],"count":1}"""
+            assertEquals(1,db.restoreBackup(old.reader()).added)
+            val p=Play(300,"F","G","",durationMs=124000)
+            val out=java.io.StringWriter()
+            writeBackup(listOf(p),emptyMap(),out)
+            db.restoreBackup(out.toString().reader())
+            assertEquals(p,db.library().latestPlay())
+            assertEquals(3,db.library().countSince(100,300))
+        } finally {db.close();context.deleteDatabase("legacy.db")}
+    }
     @Test fun confirmAfterRoomInsert(){
         val db=Room.inMemoryDatabaseBuilder(RuntimeEnvironment.getApplication(),MusicDb::class.java).build()
         try {

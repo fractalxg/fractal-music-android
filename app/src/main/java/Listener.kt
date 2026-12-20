@@ -34,8 +34,8 @@ class Listener:NotificationListenerService(){
 
     private fun tick(){
         if(!connected) return
-        handler.postDelayed({tick()},1000)
         try { poll() } catch(e:Exception){ idle("Não foi possível consultar a sessão de mídia") }
+        handler.postDelayed({tick()},if(players.values.none {prefs.getBoolean(it,false)}) 10000L else if(tracker.live==null) 3000L else 1000L)
     }
 
     private fun poll(){
@@ -59,8 +59,8 @@ class Listener:NotificationListenerService(){
         val pending=tracker.sample(row,duration,playing,now,pos)
         monitor.value=Monitor(tracker.live)
         if(pending!=null) writer.execute {
-            val id=runCatching { MusicDb.get(this).library().save(listOf(pending)).single() }.getOrNull()
-            if(id!=null && id!=-1L) scheduleMetadata()
+            val id=runCatching { MusicDb.get(this).library().save(listOf(pending.copy(durationMs=duration.coerceIn(0,86400000)))).single() }.getOrNull()
+            if(id!=null && id!=-1L) { scheduleMetadata(); runCatching { refreshWidgets() } }
             handler.post {
                 if(connected && tracker.live?.play===pending){
                     tracker.finish(pending,id)

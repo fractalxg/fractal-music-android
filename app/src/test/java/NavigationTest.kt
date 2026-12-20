@@ -15,6 +15,57 @@ class NavigationTest {
         override fun before(){ androidx.work.testing.WorkManagerTestInitHelper.initializeTestWorkManager(org.robolectric.RuntimeEnvironment.getApplication()) }
     }
     @get:Rule(order=1) val ui=createAndroidComposeRule<MainActivity>()
+    @Test fun automaticBackupWritesRestorableFile(){
+        val ctx=ui.activity.applicationContext
+        val target=java.io.File.createTempFile("backup-test",".json",ctx.cacheDir)
+        val prefs=ctx.getSharedPreferences("daily-backup",0)
+        val play=Play(1700000123,"Backup","Test","",durationMs=150000)
+        val db=MusicDb.get(ctx)
+        val worker=androidx.work.testing.TestListenableWorkerBuilder<BackupWorker>(ctx).build()
+        prefs.edit().putString("uri",android.net.Uri.fromFile(target).toString()).commit()
+        try {
+            kotlinx.coroutines.runBlocking(kotlinx.coroutines.Dispatchers.IO){
+                db.library().save(listOf(play))
+                org.junit.Assert.assertEquals(androidx.work.ListenableWorker.Result.success(),worker.doWork())
+                val other=androidx.room.Room.inMemoryDatabaseBuilder(ctx,MusicDb::class.java).build()
+                try {
+                    target.bufferedReader().use { other.restoreBackup(it) }
+                    org.junit.Assert.assertTrue(play in other.library().snapshot())
+                } finally {other.close()}
+            }
+        } finally {prefs.edit().clear().commit();target.delete()}
+    }
+    @Test fun shareOnlySelectedCard(){
+        val intent=cardIntent(ui.activity,"01/01/26",Slide("Favorita","Som","Banda"))
+        val uri=intent.getParcelableExtra(android.content.Intent.EXTRA_STREAM,android.net.Uri::class.java)!!
+        org.junit.Assert.assertEquals("image/png",intent.type)
+        org.junit.Assert.assertEquals("content",uri.scheme)
+        org.junit.Assert.assertTrue(uri.path!!.startsWith("/cards/"))
+        val image=ui.activity.contentResolver.openInputStream(uri)!!.use { android.graphics.BitmapFactory.decodeStream(it) }
+        org.junit.Assert.assertEquals(1080,image.width)
+        org.junit.Assert.assertEquals(1350,image.height)
+    }
+    @Test fun opensRecapAndDiscovery(){
+        val db=MusicDb.get(ui.activity)
+        kotlinx.coroutines.runBlocking(kotlinx.coroutines.Dispatchers.IO){
+            db.library().save(listOf(Play(System.currentTimeMillis()/1000,"Banda","Som","Disco")))
+        }
+        ui.waitUntil(5000){ui.onAllNodesWithText("Retrospectiva").fetchSemanticsNodes().isNotEmpty()}
+        ui.onNodeWithText("Retrospectiva").performClick()
+        ui.onNodeWithText("Ano").performClick()
+        ui.waitUntil(5000){ui.onAllNodesWithText("Seu som em números").fetchSemanticsNodes().isNotEmpty()}
+        ui.onNodeWithText("Avançar").performScrollTo().performClick()
+        ui.onNodeWithText("Artista mais ouvido").assertExists()
+        ui.onNodeWithText("Fechar").performClick()
+        ui.onNodeWithText("Descobrir").performClick()
+        ui.onNodeWithText("Fora da sua biblioteca").assertExists()
+        ui.onNodeWithText("Fechar").performClick()
+    }
+
+    @org.junit.After fun clean(){
+        val db=MusicDb.get(ui.activity)
+        kotlinx.coroutines.runBlocking(kotlinx.coroutines.Dispatchers.IO){ db.clearAllTables() }
+    }
 
     @Test fun insightsSwitchToSongs(){
         val db=MusicDb.get(ui.activity)

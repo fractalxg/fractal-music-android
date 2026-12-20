@@ -34,7 +34,7 @@ private val monthFmt=DateTimeFormatter.ofPattern("MMMM yyyy",br)
 
 @Composable fun Summary(s:Stats){
     val record=s.daily.maxByOrNull { it.value }
-    val minutes=(s.rows.size*3.5).roundToInt()
+    val minutes=remember(s){estimatedMinutes(s.rows)}
     Panel("Seu ritmo"){
         val metrics=listOf("Músicas" to s.tracks,"Álbuns" to s.albums,
             "Média diária" to "%.1f".format(br,s.rows.size.toDouble()/s.span.coerceAtLeast(1)),
@@ -54,7 +54,7 @@ private val monthFmt=DateTimeFormatter.ofPattern("MMMM yyyy",br)
             val delta=if(old>0) "%+.1f%%".format(br,(s.rows.size-old)*100.0/old) else "Sem base percentual"
             Text("$delta • $old no período anterior",color=blue)
         }
-        Text("Estimativa de 3min30 por reprodução. A sequência conta dias seguidos até hoje ou ontem dentro do período.",fontSize=12.sp,color=Color.LightGray)
+        Text("Duração das faixas do player ou 3min30 quando desconhecida. A sequência vai até o fim do período ou a véspera.",fontSize=12.sp,color=Color.LightGray)
     }
 }
 

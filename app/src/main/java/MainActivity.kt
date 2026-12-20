@@ -54,6 +54,9 @@ class MainActivity:ComponentActivity(){
         androidx.activity.compose.BackHandler(page!=0){page=0}
         var tab by rememberSaveable { mutableIntStateOf(0) }
         var days by rememberSaveable { mutableIntStateOf(LAST_24_HOURS) }
+        var fromDay by rememberSaveable {mutableLongStateOf(LocalDate.now().minusDays(6).toEpochDay())}
+        var toDay by rememberSaveable {mutableLongStateOf(LocalDate.now().toEpochDay())}
+        var feature by rememberSaveable {mutableStateOf("")}
         val importFile:(Uri?)->Unit={ uri ->
             if(uri!=null) scope.launch {
                 busy=true
@@ -117,16 +120,19 @@ class MainActivity:ComponentActivity(){
         var today by remember { mutableStateOf(LocalDate.now()) }
         LaunchedEffect(Unit){while(true){delay(60000);today=LocalDate.now()}}
         val zone=ZoneId.systemDefault()
-        val stats=key(days){ produceState(statistics(emptyList(),days,today,zone),history,days,today,zone,if(days==LAST_24_HOURS) page else 0){
+        val period=if(days<0) (toDay-fromDay+1).toInt() else days
+        val end=if(days<0) LocalDate.ofEpochDay(toDay) else today
+        val filterKey=Triple(days,fromDay,toDay)
+        val stats=key(filterKey){ produceState(statistics(emptyList(),period,end,zone,calendar=days<0),history,days,today,zone,if(days==LAST_24_HOURS) page else 0){
             do {
-                value=withContext(Dispatchers.Default){ statistics(history,days,today,zone) }
+                value=withContext(Dispatchers.Default){ statistics(history,period,end,zone,calendar=days<0) }
                 if(days!=LAST_24_HOURS) break
                 delay(30000)
             } while(isActive)
         }.value }
         val rows=stats.rows
         val category=if(page==1 && tab<3) tab else -1
-        val chart=key(days,category){ produceState(emptyList<Entry>(),rows,category){
+        val chart=key(filterKey,category){ produceState(emptyList<Entry>(),rows,category){
             value=emptyList()
             if(category>=0) value=withContext(Dispatchers.Default){rank(rows,Kind.entries[category])}
         }.value }
@@ -141,8 +147,24 @@ class MainActivity:ComponentActivity(){
         val photos=remember { getSharedPreferences("portraits",0) }
         val portraits=labelsFor(photos)
         val options=remember { getSharedPreferences("options",0) }
+        val flags=observePrefs(options)
+        val labels=labelsFor(remember {getSharedPreferences("genres",0)})
+        LaunchedEffect(history.size){if(history.isNotEmpty()) withContext(Dispatchers.IO){runCatching {refreshWidgets()}}}
         var images by remember { mutableStateOf(options.getBoolean("art",true)) }
         CompositionLocalProvider(Portraits provides portraits,LoadImages provides images){
+        if(feature.isNotEmpty()) androidx.compose.ui.window.Dialog(onDismissRequest={feature=""},
+            properties=androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth=false)){
+            Surface(Modifier.fillMaxSize()){
+                Column(Modifier.safeDrawingPadding().padding(16.dp)){
+                    Row(verticalAlignment=androidx.compose.ui.Alignment.CenterVertically){
+                        Text(feature,Modifier.weight(1f),style=MaterialTheme.typography.titleLarge)
+                        TextButton({feature=""}){Text("Fechar")}
+                    }
+                    if(feature=="Descobrir") Discover(rows,catalog,labels){feature="";open(it)}
+                    else Story(history,labels,today)
+                }
+            }
+        }
         if(explore) Explore(catalog,initial,{artist,file ->
             val previous=portraits[artist]
             photos.edit().putString(artist,file).apply()
@@ -158,21 +180,32 @@ class MainActivity:ComponentActivity(){
             }
             if(message.isNotBlank()) Text(message,color=mint,modifier=Modifier.padding(horizontal=16.dp).clickable { if(!busy) message="" })
             Box(Modifier.fillMaxWidth().padding(horizontal=16.dp)){
-                NowPlaying(catalog){ page=4 }
+                NowPlaying(catalog,flags["colors"]!=false){ page=4 }
             }
             val scroll=rememberLazyListState()
-            LaunchedEffect(page,tab,days){scroll.scrollToItem(0)}
+            LaunchedEffect(page,tab,filterKey){scroll.scrollToItem(0)}
             LazyColumn(Modifier.weight(1f),state=scroll,contentPadding=PaddingValues(horizontal=16.dp,vertical=8.dp),verticalArrangement=Arrangement.spacedBy(10.dp)){
                 if(!settings) item {
                     Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(8.dp)){
                         for(n in listOf(0,LAST_24_HOURS,7,30,90,180,365)) FilterChip(days==n,{days=n},{Text(when(n){0->"Tudo"; LAST_24_HOURS->"24 h"; else->"$n d"})})
+                        DateFilter(LocalDate.ofEpochDay(fromDay),LocalDate.ofEpochDay(toDay),days<0){a,b->
+                            fromDay=a.toEpochDay()
+                            toDay=b.toEpochDay()
+                            days=-1
+                        }
                     }
                 }
                 if(page==0) item {
                     Column(Modifier.fillMaxWidth().background(Brush.linearGradient(listOf(mint,Color(0xFF88A8F6))),RoundedCornerShape(24.dp)).padding(22.dp)){
-                        Text(when(days){0->"TODO O HISTÓRICO"; LAST_24_HOURS->"ÚLTIMAS 24 HORAS"; else->"ÚLTIMOS $days DIAS"},color=night,letterSpacing=2.sp,fontSize=11.sp)
+                        Text(when(days){-1->LocalDate.ofEpochDay(fromDay).format(shortDate)+" – "+end.format(shortDate);0->"TODO O HISTÓRICO"; LAST_24_HOURS->"ÚLTIMAS 24 HORAS"; else->"ÚLTIMOS $days DIAS"},color=night,letterSpacing=2.sp,fontSize=11.sp)
                         Text("%,d".format(rows.size),color=night,fontSize=46.sp,fontWeight=FontWeight.Black)
                         Text("reproduções  /  "+stats.artists+" artistas",color=night)
+                    }
+                }
+                if(page==0 && history.isNotEmpty()) item {
+                    Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(8.dp)){
+                        if(flags["suggest"]!=false) OutlinedButton({feature="Descobrir"}){Text("Descobrir")}
+                        if(flags["recap"]!=false) OutlinedButton({feature="Retrospectiva"}){Text("Retrospectiva")}
                     }
                 }
                 if(settings || history.isEmpty()) item{
@@ -206,21 +239,25 @@ class MainActivity:ComponentActivity(){
                                 Switch(on,{on=it;prefs.edit().putBoolean(id,it).apply()})
                             }
                         }
+                        AutoBackup()
+                        Customize(options,flags)
                         if(!BuildConfig.DEBUG) OutlinedButton({scope.launch { checkVersion(true) }}){Text("Verificar atualizações")}
                     }
                 } else if(rows.isEmpty()){
                     item { Text("Nenhuma reprodução neste período.") }
-                    if(page==2 && (stats.previous ?: 0)>0) item(key="insights-$days"){ Insights(history,stats,catalog,open) }
+                    if(page==2 && (stats.previous ?: 0)>0) item(key="insights-$filterKey"){ Insights(history,stats,catalog,open) }
                 } else if(page==0){
-                    item { Summary(stats) }
-                    if(images) item(key="covers-$days"){ CoverMosaic(rows,catalog,open) }
-                    item { ActivityChart(stats) }
+                    if(flags["summary"]!=false) item { Summary(stats) }
+                    if(images && flags["mosaic"]!=false) item(key="covers-$filterKey"){ CoverMosaic(rows,catalog,open) }
+                    if(flags["chart"]!=false) item { ActivityChart(stats) }
                 } else if(page==2){
-                    item(key="insights-$days"){ Insights(history,stats,catalog,open) }
+                    item(key="insights-$filterKey"){ Insights(history,stats,catalog,open) }
+                    item { Records(stats) }
                     item { CalendarChart(stats) }
                     item { Hours(stats) }
                     item { Trend(stats) }
                     item { GenreRing(stats) }
+                    item(key="genre-$filterKey"){ GenreHistory(stats,labels) }
                 } else {
                     if(page==1) item {
                         Row(Modifier.horizontalScroll(rememberScrollState())){

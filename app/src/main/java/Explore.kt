@@ -201,6 +201,7 @@ val LoadImages=compositionLocalOf { true }
                 Text("Última • "+atTime(rows.first().time),fontSize=13.sp)
             }
         }
+        item { Streaming(ref) }
         item { ProfileSummary(ref,stats,info) }
         if(biography!=null) item { biography() }
         item { Trend(stats) }

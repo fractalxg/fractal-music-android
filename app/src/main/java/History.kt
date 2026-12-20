@@ -9,7 +9,7 @@ import kotlinx.coroutines.flow.Flow
 
 @Entity(primaryKeys=["time","artist","title","album"])
 data class Play(val time:Long, val artist:String, val title:String, val album:String,
-                val source:String="Last.fm", val artistId:String="", val cover:String="")
+                val source:String="Last.fm", val artistId:String="", val cover:String="", @ColumnInfo(defaultValue="0") val durationMs:Long=0)
 
 private fun JsonReader.text():String = when(peek()){
     JsonToken.STRING, JsonToken.NUMBER, JsonToken.BOOLEAN -> if(peek()==JsonToken.BOOLEAN) nextBoolean().toString() else nextString()
@@ -109,19 +109,28 @@ data class ArtistTask(val artist:String,val known:String,val variants:Int,val re
     fun artists():List<ArtistTask>
     @Query("SELECT * FROM Play ORDER BY time DESC")
     fun snapshot():List<Play>
+    @Query("SELECT * FROM Play ORDER BY time DESC LIMIT 1")
+    fun latestPlay():Play?
+    @Query("SELECT COUNT(*) FROM Play WHERE time>=:start AND time<=:end")
+    fun countSince(start:Long,end:Long):Int
     @Insert(onConflict=OnConflictStrategy.IGNORE)
     fun save(rows:List<Play>):List<Long>
     @Query("SELECT * FROM Play ORDER BY time DESC")
     fun history(): Flow<List<Play>>
 }
 
-@Database(entities=[Play::class],version=1,exportSchema=false)
+@Database(entities=[Play::class],version=2,exportSchema=false)
 abstract class MusicDb:RoomDatabase(){
     abstract fun library():Library
     companion object {
+        val migration=object:androidx.room.migration.Migration(1,2){
+            override fun migrate(db:androidx.sqlite.db.SupportSQLiteDatabase){
+                db.execSQL("ALTER TABLE Play ADD COLUMN durationMs INTEGER NOT NULL DEFAULT 0")
+            }
+        }
         private var instance:MusicDb?=null
         @Synchronized fun get(c:Context)=instance ?: Room.databaseBuilder(
-            c.applicationContext,MusicDb::class.java,"music.db").build().also { instance=it }
+            c.applicationContext,MusicDb::class.java,"music.db").addMigrations(migration).build().also { instance=it }
     }
     fun load(reader:Reader, progress:(Int)->Unit={}):Int {
         var count=0
