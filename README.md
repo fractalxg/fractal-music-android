@@ -1,81 +1,177 @@
 # Fractal Music
 
-Histórico musical local para Android 8 ou superior. Versão experimental.
+Acompanhe o que você ouve no Android, importe seu histórico do Last.fm e descubra como seus hábitos musicais mudam ao longo do tempo. O Fractal Music registra as escutas no aparelho e calcula as estatísticas localmente. Você pode começar sem conta, assinatura ou chave de API.
 
-1. Instale o APK assinado em [Releases](https://github.com/fractalxg/fractal-music-android/releases/latest).
-2. Use **Importar JSON do Last.fm** para abrir a exportação em lista de páginas com `track` e `date.uts`. A leitura ignora itens em reprodução. O banco identifica cada registro pela combinação de segundo UTC, artista, título e álbum.
-3. Selecione o período e veja os rankings. Os créditos são preservados e álbuns vazios ficam fora do ranking de álbuns.
-4. Em **Ajustes**, habilite os players desejados e conceda acesso às notificações. A permissão é ampla. O serviço consulta as sessões de mídia do Android, sem ler mensagens. O registro exige título, artista e duração superior a 30 segundos. O tempo acompanhado é aproximado e a captura pode falhar se o sistema encerrar o serviço.
-5. Na versão de produção, procure atualizações no rodapé ou nas configurações. O instalador do Android exige confirmação.
+**Android 8.0 ou superior** · [Baixar o APK mais recente](https://github.com/fractalxg/fractal-music-android/releases/latest) · [Notas da v1.0.1](https://github.com/fractalxg/fractal-music-android/releases/tag/v1.0.1) · [Testes no GitHub Actions](https://github.com/fractalxg/fractal-music-android/actions)
 
-O histórico fica no aparelho. Guarde a exportação original. Desinstalar ou limpar os dados remove a biblioteca, incluindo os registros novos. Faça backups regulares. A importação CSV ainda não está disponível.
+[Funções por aba](#onde-encontrar-cada-função) · [Backup](#importação-e-backup) · [Privacidade](#privacidade-e-serviços-online) · [Tecnologias](#tecnologias) · [Testes](#testes-automatizados)
 
-## Painel e análises
+## Como começar
 
-Use o filtro de dias no topo para mudar o intervalo em todas as abas. O filtro inicial **24 h** conta as últimas 24 horas corridas e compara com as 24 horas anteriores. Ela é recalculada a cada 30 segundos. Os demais períodos em dias seguem o fuso local e incluem hoje. A comparação usa o mesmo número de dias imediatamente anteriores. A média inclui os dias sem escutas. O tempo estimado usa a duração integral das faixas informada pelo player nos novos registros, ou 3min30 quando desconhecida. O total pode diferir do tempo efetivamente ouvido.
+1. Abra a página da versão mais recente, baixe o arquivo `.apk` e confirme a instalação no Android.
+2. Para registrar novas músicas, abra **Ajustes → Registro automático**. Habilite os players que usa e toque em **Acesso às notificações** para autorizar o Fractal Music.
+3. Se já usa o Last.fm, toque em **Importar JSON do Last.fm** e selecione o arquivo no celular. Essa etapa é opcional.
+4. Abra **Início**. O filtro inicial mostra as últimas **24 h**. Se importou escutas antigas, selecione **Tudo** para conferir a biblioteca completa.
 
-Na aba **Análises**, o resumo mostra a variação de reproduções e a hora mais ouvida. A diversidade estima a probabilidade de duas reproduções distintas serem de artistas diferentes. Os destaques mostram até três artistas ou faixas por categoria, com altas e quedas pela diferença de reproduções. As descobertas consideram a primeira ocorrência no histórico local. Retornos destacam a maior pausa de pelo menos 30 dias completos antes de uma nova escuta no período. **Tudo** dispensa comparação e descobertas. Os cálculos são locais.
+O registro local funciona com **YouTube Music, Spotify, YouTube, Poweramp e VLC** quando o player disponibiliza os dados da faixa ao Android. O app não envia os novos registros ao Last.fm.
 
-Abaixo de **Seu ritmo**, deslize horizontalmente para ver as capas disponíveis do período, ordenadas por reproduções e sem repetir imagens. Empates usam a última reprodução e depois a URL. Falhas temporárias de imagem preservam a posição. Novas capas e reproduções podem mudar a ordem. Toque numa capa para abrir o álbum ou a faixa. Essa seção depende das imagens online e aparece quando há capas disponíveis.
+## Onde encontrar cada função
 
-Toque nas barras diárias, nas datas do calendário e nas colunas do mapa de calor para ver contagens. Em Análises, alterne entre meses e anos e arraste o controle do gráfico. O gráfico de gêneros considera só as reproduções classificadas.
+| Aba | O que você encontra |
+| --- | --- |
+| **Início** | Total de reproduções e artistas, resumo **Seu ritmo**, mosaico de capas, gráfico de atividade, **Descobrir** e **Retrospectiva**. |
+| **Rankings** | Artistas, músicas, álbuns e gêneros mais ouvidos. Em **Gêneros**, acompanhe as classificações e use **Editar gêneros** para corrigi-las. |
+| **Análises** | Comparação de períodos, altas e quedas, descobertas, retornos, diversidade, recordes, calendários, horários e evolução dos gêneros. |
+| **Histórico** | Reproduções em ordem cronológica inversa, com data e hora. Toque em uma faixa para abrir o perfil. |
+| **Ajustes** | Diagnóstico, imagens, consultas em segundo plano, importação, backups, players, personalização e atualizações. |
 
-## Pesquisa e imagens
+### Tocando agora e registro de escutas
 
-Use a lupa para buscar artistas, músicas e álbuns em todo o histórico, com ou sem acentos. Toque em um resultado, posição do ranking ou registro do histórico para ver primeira e última escuta, evolução e itens relacionados. Os detalhes usam a biblioteca completa mesmo se o ranking estiver filtrado.
+O cartão **Tocando agora** permanece visível nas cinco abas durante a reprodução. Mostra player, música, artista, capa disponível, tempo acompanhado e situação do registro. A barra mede o progresso até o *scrobble*, que é o registro de uma escuta.
 
-As capas do Last.fm já disponíveis têm prioridade. Quando faltam, o app pesquisa o nome do artista e o título do álbum no MusicBrainz. Para faixas sem álbum, usa o título da música e procura um single. Se houver uma correspondência única, o app tenta carregar a capa frontal do Cover Art Archive. Não envia horários ou contagens. As imagens encontradas entram no mosaico e na biblioteca sem alterar as reproduções.
+- A faixa precisa ter título, artista e duração superior a 30 segundos.
+- A meta é **metade da duração ou quatro minutos**, o que ocorrer primeiro. Uma música de quatro minutos atinge a meta após dois minutos ouvidos.
+- Pausas e saltos na faixa não acrescentam tempo ouvido. A confirmação aparece depois que o app grava a escuta no aparelho.
+- O tempo acompanhado é aproximado. O Android pode interromper o serviço e alguns players podem omitir dados da faixa.
 
-A fila de capas trabalha em lotes de até 24, com até seis títulos por consulta e três downloads simultâneos, com prioridade para scrobbles locais recentes. Para repetir buscas sem resultado, use **Verificar pendências**. Os identificadores das capas recuperadas ficam no aparelho e podem ser consultados novamente após restaurar um backup.
+O acesso às notificações é uma permissão ampla do Android. O app usa essa autorização para consultar as sessões de mídia dos players habilitados, sem ler mensagens.
 
-Em **Ajustes → Carregar imagens online** você pode desativar as requisições de imagem. Na página do artista, **Buscar foto** consulta MusicBrainz pelo identificador do artista e procura uma imagem no Wikidata e Wikimedia Commons. Consulte os créditos e a licença na página de origem. Se o identificador estiver ausente ou for ambíguo, use **Escolher foto**. A cópia fica no armazenamento privado do app. As fotos personalizadas e as escolhas de retratos não são incluídas no backup JSON.
+### Períodos e interpretação dos números
 
-## Backup manual
+O filtro é compartilhado entre **Início**, **Rankings**, **Análises** e **Histórico**. Deslize a linha de filtros para ver todas as opções.
 
-Em **Ajustes → Salvar backup**, escolha uma pasta segura. O arquivo JSON contém o histórico, inclusive registros locais, e os gêneros. Não tem senha. Guarde uma cópia fora do celular. Em **Ajustes → Restaurar**, selecione o backup do Fractal Music. A restauração acrescenta registros ausentes e preenche gêneros em branco. Os players habilitados e as permissões do Android ficam de fora. Use o botão de importação do Last.fm apenas para exportações do Last.fm.
+| Período | Como funciona |
+| --- | --- |
+| **24 h** | Janela móvel, recalculada a cada 30 segundos e comparada às 24 horas anteriores. |
+| **7, 30, 90, 180 ou 365 dias** | Dias do calendário local, incluindo hoje. A comparação usa o mesmo número de dias imediatamente anteriores. |
+| **Personalizar** | Escolha a primeira e a última data. As duas entram na contagem. Para ver um dia específico, escolha a mesma data duas vezes. |
+| **Tudo** | Histórico completo, sem comparação com um período anterior ou lista de novas descobertas. |
 
-## Tocando agora
+**Seu ritmo** mostra músicas e álbuns distintos, média diária, sequência, tempo estimado e dias ativos. A média inclui dias sem escutas. O tempo estimado soma a duração integral informada pelo player e usa 3min30 quando ela é desconhecida. Uma faixa registrada pode ter sido ouvida apenas em parte.
 
-O cartão fica fixo nas cinco abas, mesmo durante a rolagem. Há uma única apresentação em todas as abas. Ele mostra o player, a faixa e o tempo acompanhado. A barra indica o progresso até o registro, não a posição da faixa. A meta é metade da duração ou quatro minutos, o que ocorrer primeiro. O serviço verifica a sessão a cada segundo. Pausas e espera por dados não somam tempo. A confirmação aparece após a gravação local.
+O **mosaico de capas** agrupa imagens iguais e ordena as capas disponíveis pelo número de reproduções no período. Empates usam a escuta mais recente e depois a URL. Toque numa capa para abrir o álbum ou a faixa. Novas escutas e imagens recuperadas podem alterar a ordem.
 
-## Pesquisa em segundo plano
+### Análises e recordes
 
-A atualização automática é ativada por padrão. Você pode pausar, retomar ou verificar pendências em **Ajustes**, onde aparecem as fontes e o progresso de cada lote. O histórico é salvo localmente mesmo sem internet. O WorkManager do Android executa a pesquisa quando há rede, em lotes de até 24 artistas, sem exigir que a aba continue aberta. A economia de bateria, restrições de dados e indisponibilidade do serviço podem adiar o processamento. Se você forçar a parada do aplicativo, abra-o de novo para retomar.
+- **Seu período em resumo** mostra a variação do total de escutas e a hora de pico. A diversidade indica a chance de duas reproduções distintas, sorteadas no período, serem de artistas diferentes.
+- **O que mudou** destaca até três artistas ou músicas em alta e em queda pela diferença no número de reproduções. Uma descoberta é a primeira aparição no histórico salvo.
+- **Voltou a ouvir** identifica músicas que reapareceram depois de pelo menos 30 dias completos. Para cada faixa, vale a maior pausa encerrada no período.
+- **Recordes e horários** mostram o dia de pico, a maior sequência, o calendário semanal e mensal e o mapa de calor por dia da semana e hora. Toque nas datas e colunas para ver as contagens.
+- **Evolução** permite alternar entre meses e anos. A evolução por gênero acompanha os dez principais gêneros por hora, dia ou mês. Os percentuais consideram apenas as escutas classificadas.
 
-A fila considera a biblioteca inteira, prioriza artistas de scrobbles locais recentes e reaproveita resultados anteriores. O MusicBrainz recebe o identificador do artista ou seu nome quando falta o identificador. A busca por nome exige um único resultado exato entre os retornados, com pontuação mínima de 95. O histórico de reproduções e os horários não são enviados. Com imagens online habilitadas, o app usa links públicos do Wikidata para localizar e carregar fotos no Wikimedia Commons. Quando a busca for inconclusiva, use **Editar gêneros** ou escolha uma foto na página do artista. Edições manuais são preservadas.
+### Busca e perfis
 
-Cada reprodução conta uma vez para o gênero com mais votos positivos do artista ou para sua escolha manual. Os percentuais consideram só reproduções classificadas. Dados de gêneros do [MusicBrainz](https://musicbrainz.org/doc/Genre).
+A lupa encontra artistas, músicas e álbuns com ou sem acentos. **A busca e os perfis usam todo o histórico**, mesmo quando você abre um resultado a partir de um ranking filtrado.
+
+Cada perfil mostra posição no ranking geral, primeira e última escuta, recorde diário, dias ativos e evolução mensal ou anual. Empates compartilham a posição. Álbuns e músicas exibem sua participação nas escutas do artista.
+
+No perfil do artista, veja as faixas mais ouvidas, a discografia presente na biblioteca e até cinco artistas do mesmo gênero principal. Use **Escolher foto** para salvar uma imagem local ou **Buscar foto** para procurar uma imagem online. Em **Sobre o artista → Buscar biografia**, consulte um trecho da Wikipédia em português. Quando disponível, o trecho fica salvo para leitura offline, com links para o artigo, autores e licença.
+
+### Descobrir e Retrospectiva
+
+**Início → Descobrir** sugere artistas da biblioteca com base nos gêneros do período, álbuns para revisitar e faixas que você não ouve há pelo menos 90 dias. Há uma seleção offline para alguns estilos. **Buscar sugestões** consulta o MusicBrainz pelo gênero escolhido e procura artistas e álbuns fora da biblioteca. Os atalhos abrem buscas no Spotify, YouTube Music ou Deezer.
+
+**Início → Retrospectiva** tem seus próprios controles de semana, mês e ano. A semana começa na segunda-feira. Use **Anterior** para rever períodos passados e **Reproduzir** para iniciar a apresentação animada. Os cards mostram destaques, um perfil musical baseado nas repetições e na concentração das escutas e uma comparação com o ano anterior. **Compartilhar card** abre o menu do Android com a imagem atual em PNG.
+
+### Personalização e widgets
+
+Em **Ajustes → Personalizar início**, escolha quais seções exibir e se o cartão do player deve usar cores extraídas da capa. Para adicionar widgets, abra o seletor de widgets da tela inicial do Android e procure **Fractal**.
+
+- **Hoje** mostra o total de reproduções desde a meia-noite local.
+- **Última música** mostra a faixa e o artista do registro mais recente.
+
+O Android pode adiar a atualização dos widgets.
+
+## Importação e backup
+
+| Objetivo | Caminho em Ajustes | Resultado |
+| --- | --- | --- |
+| Trazer o histórico do Last.fm | **Importar JSON do Last.fm** | Adiciona as escutas válidas e ignora registros duplicados. |
+| Fazer uma cópia manual | **Salvar backup** | Grava o histórico e os gêneros em um JSON do Fractal Music. |
+| Agendar uma cópia | **Backup diário → Escolher arquivo e ativar** | Atualiza o mesmo arquivo quando o agendamento e a bateria permitirem. Desativar mantém a última cópia. |
+| Recuperar uma cópia | **Restaurar** | Acrescenta registros ausentes e preenche gêneros em branco. Aceita backups de versões anteriores. |
+
+O importador do Last.fm aceita uma lista de páginas com `track` ou um objeto com `recenttracks.track`. Cada escuta precisa de artista, título e horário em `date.uts`. Extraia o ZIP antes de selecionar o JSON. O app ignora itens ainda em reprodução. A combinação de segundo UTC, artista, título e álbum identifica duplicatas. Faixas sem álbum ficam fora do ranking de álbuns. CSV ainda não é aceito.
+
+> **Proteja seu histórico.** Desinstalar o app ou limpar os dados remove a biblioteca local. Os backups são arquivos **sem senha**. Escolha uma pasta privada e mantenha uma cópia manual independente antes de trocar de aparelho. Fotos personalizadas, escolhas de retratos, players habilitados e permissões do Android ficam fora do backup.
+
+## Privacidade e serviços online
+
+O registro de escutas, os rankings e as análises funcionam localmente. O app consulta serviços externos para complementar a biblioteca e buscar atualizações.
+
+| Serviço | Uso |
+| --- | --- |
+| Last.fm | Carrega as capas pelos links disponíveis no JSON importado. |
+| [MusicBrainz](https://musicbrainz.org/doc/Genre) | Consulta nomes ou identificadores de artistas, gêneros e títulos de álbuns ou faixas sem capa. A busca de novidades usa o gênero selecionado. |
+| Cover Art Archive | Fornece a capa frontal quando existe uma correspondência única. Para faixas sem álbum, o app procura um single pelo título. |
+| Wikidata e Wikimedia Commons | Localizam fotos de artistas e seus créditos. O Wikidata também fornece o vínculo para a biografia. |
+| Wikipédia em português | Fornece o trecho biográfico sob demanda. |
+| GitHub Releases | Informa a versão publicada e hospeda o APK assinado. |
+
+As consultas de metadados não enviam horários nem contagens de escutas. Em **Ajustes**, você pode desligar **Carregar imagens online** e pausar **Pesquisa em segundo plano** separadamente.
+
+A pesquisa em segundo plano vem ativada e usa o WorkManager do Android quando há rede. As filas priorizam registros locais recentes e reaproveitam resultados. Cada lote processa até 24 artistas ou 24 capas. O app consulta até seis títulos por vez e baixa até três capas simultaneamente. O gênero principal vem da classificação com mais votos positivos ou da sua edição manual.
+
+## Diagnóstico e atualizações
+
+Em **Ajustes → Diagnóstico**, confira permissões, players habilitados, sessão de mídia, último registro, filas, falhas recentes, atualização e backup diário. O painel usa dados locais. Uma falha antiga pode já ter sido resolvida.
+
+| Se acontecer isto | O que verificar |
+| --- | --- |
+| A biblioteca parece vazia após importar | Selecione **Tudo** e confira se usou o importador do Last.fm ou a restauração de backup correspondente ao arquivo. |
+| Uma faixa não foi registrada | Confira o player, a permissão de notificações, a duração e a meta no cartão **Tocando agora**. |
+| Capas ou gêneros continuam pendentes | Confira a conexão e as opções de pesquisa em **Ajustes**. Use **Verificar pendências** para repetir buscas sem resultado. A economia de bateria e a disponibilidade dos serviços podem atrasar a fila. |
+
+Na versão de produção, o app consulta o GitHub ao abrir. Você também pode usar **Ajustes → Verificar atualizações**. Quando houver uma versão nova, toque em **Atualizar** no rodapé. O app baixa e verifica o APK. O Android pode solicitar autorização para instalar aplicativos dessa fonte e exige confirmação da instalação.
+
+## Tecnologias
+
+O Fractal Music é um app Android nativo. O próprio aparelho mantém o banco, registra as escutas e calcula as estatísticas. A instalação não exige servidor próprio. As versões abaixo correspondem à [configuração do módulo Android](app/build.gradle.kts) na v1.0.1.
+
+| Área | Tecnologia | Uso no app |
+| --- | --- | --- |
+| Linguagem e compilação | Kotlin 2.0.21, JDK 17, Gradle 8.9, Android Gradle Plugin 8.7.3 | Compilação do APK para Android 8.0 ou superior (API 26), com SDK de compilação e destino 35. |
+| Interface | Jetpack Compose, Activity Compose 1.9.3, Material 3 1.3.1 | Abas, filtros, cartões e diálogos. Os gráficos usam componentes do Compose e desenho com Canvas. |
+| Registro de escutas | NotificationListenerService, MediaSessionManager e PlaybackState | Acesso às sessões autorizadas, identificação do player e acompanhamento do tempo de reprodução. |
+| Armazenamento | Room 2.6.1 sobre SQLite, KAPT e SharedPreferences | Histórico com migração entre versões e prevenção de duplicatas. Preferências, gêneros e resultados de pesquisas ficam em armazenamento local. |
+| Processamento assíncrono | Kotlin Coroutines, Flow e StateFlow | Atualização da interface conforme mudam o histórico e a sessão de mídia. Consultas de rede e cálculos em segundo plano. |
+| Tarefas agendadas | WorkManager 2.9.1 | Filas de artistas e capas, novas tentativas e backup diário. |
+| Rede e arquivos | HttpsURLConnection, Gson 2.11.0 e seletor de documentos do Android | Consultas HTTPS, leitura incremental do JSON do Last.fm, exportação e restauração de backups. |
+| Imagens e compartilhamento | Coil 2.7.0, Bitmap, Canvas e FileProvider | Carregamento e cache de capas e fotos, criação de cards em PNG e compartilhamento pelo Android. |
+| Widgets | AppWidgetProvider e RemoteViews | Exibição do total de hoje e da última música na tela inicial do Android. |
+| Testes | JUnit 4.13.2, Robolectric 4.14.1, Compose UI Test 1.7.5 e AndroidJUnitRunner | Testes locais de regras e interface, além de navegação instrumentada no emulador. |
+| Distribuição | GitHub Actions, GitHub Releases, zipalign e apksigner | Automação dos testes, alinhamento e assinatura do APK, conferência do certificado e publicação. |
+
+### Como uma escuta vira estatística
+
+1. [Listener.kt](app/src/main/java/Listener.kt) acompanha o player habilitado. [Tracker.kt](app/src/main/java/Tracker.kt) calcula o tempo ouvido e decide quando registrar a faixa.
+2. [History.kt](app/src/main/java/History.kt) grava os registros locais e importados no mesmo banco. A interface observa as mudanças por meio de um fluxo de dados do Room.
+3. [Stats.kt](app/src/main/java/Stats.kt) aplica o período escolhido. [Insights.kt](app/src/main/java/Insights.kt) compara as escutas com o período anterior e identifica descobertas e retornos.
+4. [Metadata.kt](app/src/main/java/Metadata.kt) e [Covers.kt](app/src/main/java/Covers.kt) completam as informações quando há rede. A escuta já fica disponível no histórico enquanto essas buscas acontecem.
 
 ## Desenvolvimento
 
 JDK 17, SDK 35 e Build Tools 35.0.0. Execute `./gradlew :app:testDebugUnitTest :app:assembleDebug`. A variante debug usa pacote separado e não recebe atualizações de produção.
 
-Para testar uma exportação local, defina HISTORY_SAMPLE com o caminho absoluto e EXPECTED_COUNT com o número esperado de registros únicos. Mantenha arquivos pessoais fora do Git.
+Para testar uma exportação local, defina `HISTORY_SAMPLE` com o caminho absoluto e `EXPECTED_COUNT` com o número esperado de registros únicos. Mantenha arquivos pessoais fora do Git.
 
 ## Publicação
 
-Tags vMAJOR.MINOR.PATCH disparam o GitHub Actions. Use minor e patch de 0 a 999. O código é major × 1000000 + minor × 1000 + patch. Sempre aumente a versão. O workflow exige ANDROID_KEYSTORE_B64 e ANDROID_STORE_PASSWORD nos secrets do repositório e confere a impressão digital pública antes de publicar. Preserve a chave e o identificador do pacote.
+Tags `vMAJOR.MINOR.PATCH` disparam o GitHub Actions. Use valores de 0 a 999 para os componentes minor e patch. O código é major × 1000000 + minor × 1000 + patch. Sempre aumente a versão. O workflow exige `ANDROID_KEYSTORE_B64` e `ANDROID_STORE_PASSWORD` nos secrets do repositório e confere a impressão digital pública antes de publicar. Preserve a chave e o identificador do pacote.
 
-## Perfis musicais
+## Testes automatizados
 
-Toque em um artista, álbum ou música para consultar a posição no histórico completo, o recorde diário, a primeira e a última escuta e a evolução mensal ou anual. Empates compartilham a posição. Álbuns e faixas mostram a parcela das reproduções do artista. A discografia e as favoritas usam as suas reproduções. Os artistas relacionados são os cinco mais ouvidos da biblioteca com o mesmo gênero principal salvo.
+O [workflow de qualidade](.github/workflows/quality.yml) roda em pull requests para `main`, por execução manual e antes da publicação de uma versão. O [workflow de publicação](.github/workflows/android-release.yml) só prossegue após a aprovação dessa etapa.
 
-Em **Sobre o artista**, toque em **Buscar biografia**. O app usa o nome ou identificador do artista no MusicBrainz e o vínculo do Wikidata para encontrar o artigo na Wikipédia em português. O trecho fica no aparelho para consultas offline, com links para o artigo, os autores e a licença CC BY-SA 4.0. A busca é opcional e depende de um vínculo disponível.
+- A suíte JVM inclui testes de importação, migração, backup, registro, interface e um cenário de estresse com 100 mil reproduções sintéticas.
+- A instrumentação usa um emulador Android 14 com pacote debug vazio. Ela testa a navegação e registra tempo de abertura, tempo até o conteúdo, memória PSS e capturas de quatro telas.
+- O teste rejeita capturas sem contraste. A revisão detalhada do layout é manual. As métricas de desempenho ainda não têm limites de regressão calibrados.
 
-## Novidades da versão 1.0.0
+Baixe o artefato `qualidade-android-*` na execução do GitHub Actions em até 14 dias. Para reproduzir a etapa instrumentada, use um emulador descartável vazio e execute os comandos abaixo. Descarte o emulador antes de repetir.
 
-- **Períodos**. Deslize a linha de filtros até **Personalizar**. Escolha o início e o fim, ambos inclusivos, no horário local. Um dia personalizado começa à meia-noite. O filtro **24 h** continua móvel.
-- **Análises**. Veja o dia recordista, a maior sequência, o calendário semanal e o mapa de calor por dia e hora. A evolução dos dez principais gêneros mostra a participação nas escutas classificadas por hora, dia ou mês conforme o período.
-- **Início → Descobrir**. O app sugere artistas da biblioteca por gênero, álbuns e músicas sem reproduções há pelo menos 90 dias. Há uma seleção offline para alguns estilos. A pesquisa opcional no MusicBrainz envia o gênero para buscar artistas e álbuns novos. Os atalhos nos perfis e sugestões abrem pesquisas no Spotify, YouTube Music ou Deezer ao tocar.
-- **Início → Retrospectiva**. Escolha semana (segunda a domingo), mês ou ano do calendário. Use Anterior para períodos passados. A apresentação inclui um perfil lúdico calculado pelas repetições e pela concentração de escutas e uma comparação com o ano anterior. Compartilhar abre o seletor do Android com somente o card atual em PNG. A imagem pode conter artistas e músicas pessoais.
-- **Ajustes**. Escolha as seções do início e as cores derivadas da capa no player. Para adicionar os widgets Hoje e Última música, abra o seletor de widgets da tela inicial do Android. Eles exibem o total desde a meia-noite ou o registro mais recente. O sistema pode atrasar atualizações periódicas.
-- **Backup diário opcional**. Selecione um arquivo novo em Ajustes. A tarefa usa o agendamento do Android e atualiza o mesmo JSON com histórico e gêneros quando a bateria permite. O arquivo fica sem senha no local escolhido, que pode incluir um serviço de nuvem. Desativar a tarefa mantém a cópia. Guarde também backups manuais independentes. A versão 1.0.0 lê os backups anteriores.
-- **Desempenho**. O monitor reduz a frequência de consultas sem sessão ativa. Os widgets usam consultas de contagem e último registro. Cards antigos no cache são limpos no próximo compartilhamento após 24 h.
+```bash
+./gradlew :app:assembleDebug :app:assembleDebugAndroidTest
+bash ci/device.sh
+```
 
-## Qualidade e diagnóstico
-
-Em **Ajustes → Diagnóstico**, confira o acesso às notificações, players, sessão, registro de escutas, filas, falhas recentes e backup. O painel consulta dados locais e mostra os eventos registrados a partir da versão 1.0.1.
-
-O workflow **Qualidade Android** roda em pull requests para main, manualmente e antes de publicar tags. A suíte JVM inclui um cenário com 100 mil registros sintéticos. O emulador Android 14 usa um pacote debug vazio, sem histórico real. A instrumentação navega entre telas e grava capturas e métricas. No GitHub Actions, baixe o artefato `qualidade-android` da execução em até 14 dias. O teste rejeita capturas sem contraste. A revisão de detalhes do layout é manual. Os tempos e a memória são indicadores para investigação, sem limites de regressão calibrados.
-
-Use `./gradlew :app:testDebugUnitTest` para testes locais. Em um emulador descartável vazio, compile `./gradlew :app:assembleDebug :app:assembleDebugAndroidTest` e execute `bash ci/device.sh`. Descarte o emulador antes de repetir. [Guia reutilizável para outros apps Android](docs/GUIA-QUALIDADE-ANDROID.md).
+[Guia reutilizável de qualidade para aplicativos Android](docs/GUIA-QUALIDADE-ANDROID.md)
