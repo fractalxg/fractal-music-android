@@ -11,7 +11,7 @@ import coil.request.ImageRequest
 import kotlinx.coroutines.*
 import java.io.File
 
-private val sessionLinks=android.util.LruCache<Ref,String>(300)
+internal val sessionLinks=android.util.LruCache<Ref,String>(300)
 
 @Composable fun SmartArt(ref:Ref,initial:Any?,modifier:Modifier,description:String?=null,
                         loadingChanged:((Boolean)->Unit)?=null,discover:Boolean=false,portraitFallback:String?=null,onBitmap:((Bitmap)->Unit)?=null){

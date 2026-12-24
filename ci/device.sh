@@ -8,7 +8,7 @@ adb shell input keyevent 82
 adb shell am start -W -S -n "$pkg/io.github.fractalxg.music.MainActivity" | tee evidence/launch.txt
 adb shell am force-stop "$pkg"
 adb shell am instrument -w "$pkg.test/androidx.test.runner.AndroidJUnitRunner" | tee evidence/instrumentation.txt
-for file in inicio.png mural.png mural-compacto.png retrospectiva.png artista.png ranking.png analises.png diagnostico.png metrics.txt; do
+for file in inicio.png compartilhar.png mural.png mural-compacto.png retrospectiva.png artista.png ranking.png analises.png diagnostico.png metrics.txt; do
     adb exec-out run-as "$pkg" cat "files/$file" > "evidence/$file" || true
 done
 grep -Fq 'OK (1 test)' evidence/instrumentation.txt

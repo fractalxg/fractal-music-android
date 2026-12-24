@@ -42,7 +42,7 @@ class DeviceTest {
         val db=MusicDb.get(ctx).library()
         check(db.latestPlay()==null) { "Use um emulador descartável sem dados." }
         ctx.syncPrefs().edit().putBoolean("enabled",false).commit()
-        ctx.getSharedPreferences("options",0).edit().putBoolean("art",true).commit()
+        ctx.getSharedPreferences("options",0).edit().putBoolean("art",true).putInt("wallColumns",5).commit()
         val loader=coil.ImageLoader.Builder(ctx).components {
             add(object:coil.intercept.Interceptor {
                 override suspend fun intercept(chain:coil.intercept.Interceptor.Chain):coil.request.ImageResult {
@@ -83,6 +83,17 @@ class DeviceTest {
             val cells=ui.onAllNodesWithTag("cover-cell").fetchSemanticsNodes()
             Assert.assertEquals(3,cells.map { it.boundsInRoot.top }.distinct().size)
             capture("mural")
+            ui.onNodeWithTag("feed").performScrollToIndex(0)
+            ui.onNodeWithContentDescription("Compartilhar resumo e mural").performClick()
+            ui.waitUntil(20000){ui.onAllNodesWithText("PNG · 1280 × 1056 px").fetchSemanticsNodes().isNotEmpty()}
+            ui.onNodeWithContentDescription("Prévia do cartão").performScrollTo()
+            capture("compartilhar")
+            ui.onNodeWithText("Celular · Stories 9:16").performScrollTo().performClick()
+            ui.waitUntil(10000){ui.onAllNodesWithText("PNG · 1080 × 1920 px").fetchSemanticsNodes().isNotEmpty()}
+            ui.onNodeWithText("Computador · X 16:9").performScrollTo().performClick()
+            ui.waitUntil(10000){ui.onAllNodesWithText("PNG · 1920 × 1080 px").fetchSemanticsNodes().isNotEmpty()}
+            ui.onNodeWithText("Cancelar").performClick()
+            ui.onNodeWithTag("feed").performScrollToNode(hasTestTag("cover-wall"))
             ctx.getSharedPreferences("options",0).edit().putInt("wallLimit",4).commit()
             ui.waitUntil(10000){ ui.onAllNodesWithTag("cover-cell").fetchSemanticsNodes().size==4 }
             ui.onNodeWithTag("cover-wall").performScrollTo()

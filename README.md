@@ -2,7 +2,7 @@
 
 Acompanhe o que você ouve no Android, importe seu histórico do Last.fm e descubra como seus hábitos musicais mudam ao longo do tempo. O Fractal Music registra as escutas no aparelho e calcula as estatísticas localmente. Você pode começar sem conta, assinatura ou chave de API.
 
-**Android 8.0 ou superior** · [Baixar o APK mais recente](https://github.com/fractalxg/fractal-music-android/releases/latest) · [Notas da v1.0.7](https://github.com/fractalxg/fractal-music-android/releases/tag/v1.0.7) · [Testes no GitHub Actions](https://github.com/fractalxg/fractal-music-android/actions)
+**Android 8.0 ou superior** · [Baixar o APK mais recente](https://github.com/fractalxg/fractal-music-android/releases/latest) · [Notas da v1.0.8](https://github.com/fractalxg/fractal-music-android/releases/tag/v1.0.8) · [Testes no GitHub Actions](https://github.com/fractalxg/fractal-music-android/actions)
 
 [Funções por aba](#onde-encontrar-cada-função) · [Backup](#importação-e-backup) · [Privacidade](#privacidade-e-serviços-online) · [Tecnologias](#tecnologias) · [Testes](#testes-automatizados)
 
@@ -52,6 +52,12 @@ O filtro é compartilhado entre **Início**, **Rankings**, **Análises** e **His
 O **mosaico de capas** agrupa imagens iguais e ordena as capas disponíveis pelo número de reproduções no período. Empates usam a escuta mais recente e depois a URL. Toque numa capa para abrir o álbum ou a faixa. Novas escutas e imagens recuperadas podem alterar a ordem.
 
 Em **Ajustes → Personalizar início → Configurar mural**, defina de 1 a 5 linhas, de 1 a 8 colunas e o limite total de capas. Deixe o limite vazio para incluir todas. O padrão usa quatro colunas e até três linhas. Com quatro capas disponíveis, o mural mostra uma linha. A segunda aparece com oito capas e a terceira com doze. Deslize para ver as demais. Um indicador animado acompanha cada imagem em carregamento.
+
+### Compartilhar o resumo do Início
+
+Toque no ícone de compartilhamento dentro do cartão de período. A prévia reúne o período, o total de reproduções, a quantidade de artistas e as capas da área visível do mural. Para uma composição com 15 capas, configure 5 colunas, até 3 linhas e limite de pelo menos 15. O período precisa ter 15 imagens distintas disponíveis.
+
+Escolha **Original** para manter a proporção do cartão com as capas ou **Celular**, **Computador** ou **Feed** para encaixar a composição sem cortes. Se o mural estiver desativado ou não houver capas, só o resumo será exportado. O envio exige selecionar um destino no menu do Android.
 
 ### Análises e recordes
 
@@ -139,7 +145,7 @@ Na versão de produção, o app consulta o GitHub ao abrir. Você também pode u
 
 ## Tecnologias
 
-O Fractal Music é um app Android nativo. O próprio aparelho mantém o banco, registra as escutas e calcula as estatísticas. A instalação não exige servidor próprio. As versões abaixo correspondem à [configuração do módulo Android](app/build.gradle.kts) na v1.0.7.
+O Fractal Music é um app Android nativo. O próprio aparelho mantém o banco, registra as escutas e calcula as estatísticas. A instalação não exige servidor próprio. As versões abaixo correspondem à [configuração do módulo Android](app/build.gradle.kts) na v1.0.8.
 
 | Área | Tecnologia | Uso no app |
 | --- | --- | --- |
@@ -177,7 +183,7 @@ Tags `vMAJOR.MINOR.PATCH` disparam o GitHub Actions. Use valores de 0 a 999 para
 O [workflow de qualidade](.github/workflows/quality.yml) roda em pull requests para `main`, por execução manual e antes da publicação de uma versão. O [workflow de publicação](.github/workflows/android-release.yml) só prossegue após a aprovação dessa etapa.
 
 - A suíte JVM inclui testes de importação, migração, backup, registro, interface e um cenário de estresse com 100 mil reproduções sintéticas.
-- A instrumentação usa um emulador Android 14 com pacote debug vazio. Ela testa a navegação e registra tempo de abertura, tempo até o conteúdo, memória PSS e capturas de oito telas.
+- A instrumentação usa um emulador Android 14 com pacote debug vazio. Ela testa a navegação e registra tempo de abertura, tempo até o conteúdo, memória PSS e capturas de nove telas.
 - O teste rejeita capturas sem contraste. A revisão detalhada do layout é manual. As métricas de desempenho ainda não têm limites de regressão calibrados.
 
 Baixe o artefato `qualidade-android-*` na execução do GitHub Actions em até 14 dias. Para reproduzir a etapa instrumentada, use um emulador descartável vazio e execute os comandos abaixo. Descarte o emulador antes de repetir.

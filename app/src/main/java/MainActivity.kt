@@ -184,6 +184,15 @@ class MainActivity:ComponentActivity(){
             Box(Modifier.fillMaxWidth().padding(horizontal=16.dp)){
                 NowPlaying(catalog,flags["colors"]!=false){ page=4 }
             }
+            val wall=wallSettings(flags)
+            val tiles=key(filterKey){
+                produceState(emptyList<Tile>(),rows,catalog,images,flags["mosaic"]){
+                    value=if(images && flags["mosaic"]!=false) withContext(Dispatchers.Default){mosaic(rows,catalog)} else emptyList()
+                }.value
+            }
+            val grid=remember(filterKey,wall,wall.rows(tiles.size)){androidx.compose.foundation.lazy.grid.LazyGridState()}
+            var sharing by remember {mutableStateOf<HomeSnapshot?>(null)}
+            sharing?.let { HomeShare(it,options){sharing=null} }
             val scroll=rememberLazyListState()
             LaunchedEffect(page,tab,filterKey){scroll.scrollToItem(0)}
             LazyColumn(Modifier.weight(1f).testTag("feed"),state=scroll,contentPadding=PaddingValues(horizontal=16.dp,vertical=8.dp),verticalArrangement=Arrangement.spacedBy(10.dp)){
@@ -198,10 +207,18 @@ class MainActivity:ComponentActivity(){
                     }
                 }
                 if(page==0) item {
-                    Column(Modifier.fillMaxWidth().background(Brush.linearGradient(listOf(mint,Color(0xFF88A8F6))),RoundedCornerShape(24.dp)).padding(22.dp)){
-                        Text(when(days){-1->LocalDate.ofEpochDay(fromDay).format(shortDate)+" – "+end.format(shortDate);0->"TODO O HISTÓRICO"; LAST_24_HOURS->"ÚLTIMAS 24 HORAS"; else->"ÚLTIMOS $days DIAS"},color=night,letterSpacing=2.sp,fontSize=11.sp)
-                        Text("%,d".format(rows.size),color=night,fontSize=46.sp,fontWeight=FontWeight.Black)
-                        Text("reproduções  /  "+stats.artists+" artistas",color=night)
+                    val periodLabel=when(days){-1->LocalDate.ofEpochDay(fromDay).format(shortDate)+" – "+end.format(shortDate);0->"TODO O HISTÓRICO"; LAST_24_HOURS->"ÚLTIMAS 24 HORAS"; else->"ÚLTIMOS $days DIAS"}
+                    Box(Modifier.fillMaxWidth().background(Brush.linearGradient(listOf(mint,Color(0xFF88A8F6))),RoundedCornerShape(24.dp))){
+                        Column(Modifier.padding(start=22.dp,top=22.dp,end=60.dp,bottom=22.dp)){
+                            Text(periodLabel,color=night,letterSpacing=2.sp,fontSize=11.sp)
+                            Text("%,d".format(rows.size),color=night,fontSize=46.sp,fontWeight=FontWeight.Black)
+                            Text("reproduções  /  "+stats.artists+" artistas",color=night)
+                        }
+                        IconButton({
+                            sharing=snapshotOfWall(periodLabel,stats,tiles,grid.firstVisibleItemIndex,wall)
+                        },Modifier.align(androidx.compose.ui.Alignment.TopEnd).padding(6.dp),enabled=rows.isNotEmpty()){
+                            Icon(Icons.Filled.Share,"Compartilhar resumo e mural",tint=night)
+                        }
                     }
                 }
                 if(page==0 && history.isNotEmpty()) item {
@@ -251,7 +268,7 @@ class MainActivity:ComponentActivity(){
                     if(page==2 && (stats.previous ?: 0)>0) item(key="insights-$filterKey"){ Insights(history,stats,catalog,open) }
                 } else if(page==0){
                     if(flags["summary"]!=false) item { Summary(stats) }
-                    if(images && flags["mosaic"]!=false) item(key="covers-$filterKey"){ CoverMosaic(rows,catalog,open,wallSettings(flags)) }
+                    if(images && flags["mosaic"]!=false) item(key="covers-$filterKey"){ CoverMosaic(tiles,open,wall,grid) }
                     if(flags["chart"]!=false) item { ActivityChart(stats) }
                 } else if(page==2){
                     item(key="insights-$filterKey"){ Insights(history,stats,catalog,open) }

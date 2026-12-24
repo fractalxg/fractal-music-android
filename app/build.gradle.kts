@@ -16,7 +16,7 @@ android {
         minSdk = 26
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         targetSdk = 35
-        versionName = providers.gradleProperty("releaseName").orElse("1.0.7").get()
+        versionName = providers.gradleProperty("releaseName").orElse("1.0.8").get()
         versionCode = providers.gradleProperty("releaseCode").orElse("1").get().toInt()
     }
     buildTypes { getByName("debug") { applicationIdSuffix = ".debug" } }

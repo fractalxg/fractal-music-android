@@ -15,6 +15,24 @@ class NavigationTest {
         override fun before(){ androidx.work.testing.WorkManagerTestInitHelper.initializeTestWorkManager(org.robolectric.RuntimeEnvironment.getApplication()) }
     }
     @get:Rule(order=1) val ui=createAndroidComposeRule<MainActivity>()
+    @Test fun sharedWallUsesVisiblePageAndFormat(){
+        val tiles=List(21){Tile("cover-$it",Ref(Kind.ALBUM,"Grupo","Álbum $it"),1,0)}
+        val stats=statistics(emptyList(),7,java.time.LocalDate.now(),java.time.ZoneOffset.UTC)
+        val home=snapshotOfWall("ÚLTIMOS 7 DIAS",stats,tiles,3,WallSettings(3,5,0))
+        org.junit.Assert.assertEquals(tiles.subList(3,18),home.tiles)
+        org.junit.Assert.assertEquals(3,home.lines)
+        org.junit.Assert.assertEquals(5,home.columns)
+        val sample=android.graphics.Bitmap.createBitmap(20,20,android.graphics.Bitmap.Config.ARGB_8888)
+        for(format in listOf(null)+CardFormat.entries){
+            val png=homeImage(home,List(15){sample},format)
+            org.junit.Assert.assertEquals(format?.width ?: 1280,png.width)
+            org.junit.Assert.assertEquals(format?.height ?: 1056,png.height)
+            png.recycle()
+        }
+        val compact=snapshotOfWall("24 h",stats,tiles,0,WallSettings(3,5,4))
+        org.junit.Assert.assertEquals(1,compact.lines)
+        org.junit.Assert.assertEquals(4,compact.columns)
+    }
     @Test fun exportsThreeShapes(){
         val choices=mapOf(CardFormat.PHONE to (1080 to 1920),CardFormat.DESKTOP to (1920 to 1080),CardFormat.FEED to (1080 to 1350))
         val image=android.graphics.Bitmap.createBitmap(120,120,android.graphics.Bitmap.Config.ARGB_8888)
@@ -71,6 +89,7 @@ class NavigationTest {
         ui.onNodeWithText("Artista mais ouvido").assertExists()
         ui.onNodeWithText("Compartilhar card").performScrollTo().performClick()
         ui.onNodeWithText("Computador · X 16:9").performClick()
+        ui.waitUntil(10000){ui.onAllNodesWithText("PNG · 1920 × 1080 px").fetchSemanticsNodes().isNotEmpty()}
         ui.onNodeWithText("PNG · 1920 × 1080 px").assertExists()
         ui.onNodeWithText("Cancelar").performClick()
         ui.onNodeWithText("Fechar").performClick()

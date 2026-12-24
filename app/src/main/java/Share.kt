@@ -90,29 +90,38 @@ internal fun cardIntent(ctx:Context,date:String,slide:Slide,art:List<Bitmap> = e
 }
 
 @Composable internal fun ShareDialog(card:ShareCard,prefs:SharedPreferences,close:()->Unit){
+    FormatDialog(prefs,false,0,close){format->renderCard(card,requireNotNull(format))}
+}
+
+@Composable internal fun FormatDialog(prefs:SharedPreferences,home:Boolean,missing:Int,close:()->Unit,
+    render:(CardFormat?)->Bitmap){
     val ctx=LocalContext.current
     val scope=rememberCoroutineScope()
-    var format by remember {mutableStateOf(CardFormat.entries.firstOrNull {it.name==prefs.getString("cardFormat",null)} ?: CardFormat.PHONE)}
+    val prefKey=if(home)"homeFormat" else "cardFormat"
+    var format by remember {mutableStateOf<CardFormat?>(CardFormat.entries.firstOrNull {it.name==prefs.getString(prefKey,null)}
+        ?: if(home)null else CardFormat.PHONE)}
     var busy by remember {mutableStateOf(false)}
     var error by remember {mutableStateOf(false)}
-    val preview=key(format){produceState<Bitmap?>(null,card){
-        value=withContext(Dispatchers.Default){renderCard(card,format)}
+    val preview=key(format){produceState<Bitmap?>(null,format){
+        value=withContext(Dispatchers.Default){render(format)}
     }.value}
     AlertDialog(onDismissRequest={if(!busy) close()},title={Text("Formato da imagem")},text={
         Column(Modifier.verticalScroll(rememberScrollState()),horizontalAlignment=Alignment.CenterHorizontally){
-            CardFormat.entries.forEach { option ->
+            val options:List<CardFormat?> = if(home) listOf(null)+CardFormat.entries else CardFormat.entries
+            options.forEach { option ->
                 Row(Modifier.fillMaxWidth().clickable(enabled=!busy){
                     format=option
-                    prefs.edit().putString("cardFormat",option.name).apply()
+                    prefs.edit().putString(prefKey,option?.name).apply()
                 }.padding(vertical=8.dp),verticalAlignment=Alignment.CenterVertically){
                     RadioButton(selected=option==format,onClick=null)
                     Spacer(Modifier.width(10.dp))
-                    Text(option.label)
+                    Text(option?.label ?: "Original · como na Home")
                 }
             }
             if(preview==null) LinearProgressIndicator()
             else Image(preview.asImageBitmap(),"Prévia do cartão",Modifier.fillMaxWidth().height(220.dp),contentScale=ContentScale.Fit)
-            Text("PNG · ${format.width} × ${format.height} px")
+            if(preview!=null) Text("PNG · ${preview.width} × ${preview.height} px")
+            if(missing>0) Text("Capas indisponíveis com iniciais • $missing")
             if(error) Text("Não foi possível compartilhar. Tente novamente.")
         }
     },confirmButton={

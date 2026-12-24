@@ -45,7 +45,7 @@ internal fun storyImages(slide:Slide,catalog:Catalog,photos:Map<String,String>,o
     return result
 }
 
-private suspend fun Context.storyBitmap(item:StoryImage,size:Int):Bitmap? {
+internal suspend fun Context.storyBitmap(item:StoryImage,size:Int):Bitmap? {
     suspend fun load(model:Any):Bitmap? {
         val request=ImageRequest.Builder(this@storyBitmap).data(model).size(size)
             .allowHardware(false).addHeader("User-Agent","FractalMusic/${BuildConfig.VERSION_NAME} (https://github.com/fractalxg/fractal-music-android)").build()

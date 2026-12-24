@@ -78,10 +78,7 @@ fun wallSettings(flags:Map<String,*>)=WallSettings(
 }
 
 @Composable
-fun CoverMosaic(rows:List<Play>,catalog:Catalog,open:(Ref)->Unit,settings:WallSettings){
-    val tiles by produceState(emptyList<Tile>(),rows,catalog){
-        value=withContext(Dispatchers.Default){mosaic(rows,catalog)}
-    }
+fun CoverMosaic(tiles:List<Tile>,open:(Ref)->Unit,settings:WallSettings,grid:LazyGridState){
     val visible=tiles.subList(0,settings.shown(tiles.size))
     if(visible.isEmpty()) return
     BoxWithConstraints(Modifier.testTag("cover-wall").fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Color(0xFF1C232C)).padding(6.dp)){
@@ -89,7 +86,7 @@ fun CoverMosaic(rows:List<Play>,catalog:Catalog,open:(Ref)->Unit,settings:WallSe
         val count=(visible.size+lines-1)/lines
         val columns=minOf(count,settings.columns).toFloat()
         val side=((maxWidth-4.dp*(columns-1f))/columns).coerceAtMost(220.dp)
-        LazyHorizontalGrid(state=remember(settings,lines) { LazyGridState() },rows=GridCells.Fixed(lines),
+        LazyHorizontalGrid(state=grid,rows=GridCells.Fixed(lines),
             modifier=Modifier.height(side*lines+4.dp*(lines-1)).fillMaxWidth(),
             horizontalArrangement=Arrangement.spacedBy(4.dp,androidx.compose.ui.Alignment.CenterHorizontally),
             verticalArrangement=Arrangement.spacedBy(4.dp)){
