@@ -19,8 +19,10 @@ jobs:
           distribution: temurin
           java-version: 17
       - uses: gradle/actions/setup-gradle@v4
+      - name: Preparar dependências verificadas do Robolectric
+        run: bash ci/robolectric.sh "$RUNNER_TEMP/robolectric"
       - name: Testes locais, estresse e APKs de teste
-        run: ./gradlew :app:testDebugUnitTest :app:assembleDebug :app:assembleDebugAndroidTest
+        run: ./gradlew -Drobolectric.dependency.dir="$RUNNER_TEMP/robolectric" :app:testDebugUnitTest :app:assembleDebug :app:assembleDebugAndroidTest
       - name: Permitir aceleração do emulador
         run: sudo chmod 666 /dev/kvm
       - name: Android 14

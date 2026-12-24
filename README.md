@@ -2,7 +2,7 @@
 
 Acompanhe o que você ouve no Android, importe seu histórico do Last.fm e descubra como seus hábitos musicais mudam ao longo do tempo. O Fractal Music registra as escutas no aparelho e calcula as estatísticas localmente. Você pode começar sem conta, assinatura ou chave de API.
 
-**Android 8.0 ou superior** · [Baixar o APK mais recente](https://github.com/fractalxg/fractal-music-android/releases/latest) · [Notas da v1.0.2](https://github.com/fractalxg/fractal-music-android/releases/tag/v1.0.2) · [Testes no GitHub Actions](https://github.com/fractalxg/fractal-music-android/actions)
+**Android 8.0 ou superior** · [Baixar o APK mais recente](https://github.com/fractalxg/fractal-music-android/releases/latest) · [Notas da v1.0.3](https://github.com/fractalxg/fractal-music-android/releases/tag/v1.0.3) · [Testes no GitHub Actions](https://github.com/fractalxg/fractal-music-android/actions)
 
 [Funções por aba](#onde-encontrar-cada-função) · [Backup](#importação-e-backup) · [Privacidade](#privacidade-e-serviços-online) · [Tecnologias](#tecnologias) · [Testes](#testes-automatizados)
 
@@ -129,7 +129,7 @@ Na versão de produção, o app consulta o GitHub ao abrir. Você também pode u
 
 ## Tecnologias
 
-O Fractal Music é um app Android nativo. O próprio aparelho mantém o banco, registra as escutas e calcula as estatísticas. A instalação não exige servidor próprio. As versões abaixo correspondem à [configuração do módulo Android](app/build.gradle.kts) na v1.0.2.
+O Fractal Music é um app Android nativo. O próprio aparelho mantém o banco, registra as escutas e calcula as estatísticas. A instalação não exige servidor próprio. As versões abaixo correspondem à [configuração do módulo Android](app/build.gradle.kts) na v1.0.3.
 
 | Área | Tecnologia | Uso no app |
 | --- | --- | --- |
