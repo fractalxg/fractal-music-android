@@ -42,15 +42,44 @@ class DeviceTest {
         val db=MusicDb.get(ctx).library()
         check(db.latestPlay()==null) { "Use um emulador descartável sem dados." }
         ctx.syncPrefs().edit().putBoolean("enabled",false).commit()
-        ctx.getSharedPreferences("options",0).edit().putBoolean("art",false).commit()
+        ctx.getSharedPreferences("options",0).edit().putBoolean("art",true).commit()
+        val loader=coil.ImageLoader.Builder(ctx).components {
+            add(object:coil.intercept.Interceptor {
+                override suspend fun intercept(chain:coil.intercept.Interceptor.Chain):coil.request.ImageResult {
+                    val bitmap=Bitmap.createBitmap(100,100,Bitmap.Config.ARGB_8888)
+                    bitmap.eraseColor(0xff000000.toInt() or (chain.request.data.hashCode() and 0xffffff))
+                    return coil.request.SuccessResult(android.graphics.drawable.BitmapDrawable(ctx.resources,bitmap),
+                        chain.request,coil.decode.DataSource.MEMORY)
+                }
+            })
+        }.build()
+        coil.Coil.setImageLoader(loader)
         val now=System.currentTimeMillis()/1000-60
-        db.save(List(240){i->Play(now-i*600L,"Grupo ${i%8}","Faixa ${i%20}","Disco ${i%4}")})
+        db.save(List(240){i->Play(now-i*600L,"Grupo ${i%8}","Faixa ${i%20}","Disco ${i%4}",
+            cover="https://lastfm-img.freetls.fastly.net/i/u/300x300/"+(i%8+1).toString().repeat(32)+".jpg")})
         val start=SystemClock.elapsedRealtime()
         ActivityScenario.launch(MainActivity::class.java).use {
             ui.waitUntil(20000){ui.onAllNodesWithText("Retrospectiva").fetchSemanticsNodes().isNotEmpty()}
             val elapsed=SystemClock.elapsedRealtime()-start
             ui.onNodeWithText("24 h").assertIsSelected()
             capture("inicio")
+            ui.onNodeWithText("Retrospectiva").performClick()
+            ui.waitUntil(20000){ui.onAllNodesWithContentDescription("Arte da retrospectiva").fetchSemanticsNodes().isNotEmpty()}
+            ui.onNodeWithContentDescription("Arte da retrospectiva").assertIsDisplayed()
+            capture("retrospectiva")
+            ui.onNodeWithText("Fechar").performClick()
+            ui.onNodeWithTag("feed").performScrollToNode(hasTestTag("cover-wall"))
+            ui.onNodeWithTag("cover-wall").performScrollTo()
+            val cells=ui.onAllNodesWithTag("cover-cell").fetchSemanticsNodes()
+            Assert.assertEquals(3,cells.map { it.boundsInRoot.top }.distinct().size)
+            capture("mural")
+            ui.onNodeWithTag("feed").performScrollToIndex(0)
+            val sample=Bitmap.createBitmap(100,100,Bitmap.Config.ARGB_8888)
+            sample.eraseColor(android.graphics.Color.MAGENTA)
+            val share=cardIntent(ctx,"01/01/26",Slide("Teste","Exemplo","Card"),collage(listOf(sample)))
+            val uri=share.getParcelableExtra(android.content.Intent.EXTRA_STREAM,android.net.Uri::class.java)!!
+            val exported=ctx.contentResolver.openInputStream(uri)!!.use {android.graphics.BitmapFactory.decodeStream(it)}
+            Assert.assertEquals(android.graphics.Color.MAGENTA,exported.getPixel(540,400))
             ui.onNodeWithText("7 d").performClick().assertIsSelected()
             ui.onNodeWithText("Rankings").performClick()
             ui.waitUntil(15000){ui.onAllNodesWithText("Grupo 0").fetchSemanticsNodes().isNotEmpty()}

@@ -2,7 +2,7 @@
 
 Acompanhe o que você ouve no Android, importe seu histórico do Last.fm e descubra como seus hábitos musicais mudam ao longo do tempo. O Fractal Music registra as escutas no aparelho e calcula as estatísticas localmente. Você pode começar sem conta, assinatura ou chave de API.
 
-**Android 8.0 ou superior** · [Baixar o APK mais recente](https://github.com/fractalxg/fractal-music-android/releases/latest) · [Notas da v1.0.3](https://github.com/fractalxg/fractal-music-android/releases/tag/v1.0.3) · [Testes no GitHub Actions](https://github.com/fractalxg/fractal-music-android/actions)
+**Android 8.0 ou superior** · [Baixar o APK mais recente](https://github.com/fractalxg/fractal-music-android/releases/latest) · [Notas da v1.0.4](https://github.com/fractalxg/fractal-music-android/releases/tag/v1.0.4) · [Testes no GitHub Actions](https://github.com/fractalxg/fractal-music-android/actions)
 
 [Funções por aba](#onde-encontrar-cada-função) · [Backup](#importação-e-backup) · [Privacidade](#privacidade-e-serviços-online) · [Tecnologias](#tecnologias) · [Testes](#testes-automatizados)
 
@@ -71,7 +71,7 @@ No perfil do artista, veja as faixas mais ouvidas, a discografia presente na bib
 
 **Início → Descobrir** sugere artistas da biblioteca com base nos gêneros do período, álbuns para revisitar e faixas que você não ouve há pelo menos 90 dias. Os cards mostram o retrato do artista ou uma capa disponível, com acesso ao perfil dos itens da biblioteca. Há uma seleção offline para alguns estilos. **Buscar sugestões** consulta o MusicBrainz pelo gênero escolhido e procura artistas e álbuns fora da biblioteca. Os atalhos abrem buscas no Spotify, YouTube Music ou Deezer.
 
-**Início → Retrospectiva** tem seus próprios controles de semana, mês e ano. A semana começa na segunda-feira. Use **Anterior** para rever períodos passados e **Reproduzir** para iniciar a apresentação animada. Os cards mostram destaques, um perfil musical baseado nas repetições e na concentração das escutas e uma comparação com o ano anterior. **Compartilhar card** abre o menu do Android com a imagem atual em PNG.
+**Início → Retrospectiva** tem seus próprios controles de semana, mês e ano. A semana começa na segunda-feira. Use **Anterior** para rever períodos passados e **Reproduzir** para iniciar a apresentação animada. Os cards exibem um mosaico de até oito capas do período, fotos de artistas e capas dos destaques. O PNG inclui as imagens visíveis, inclusive fotos escolhidas manualmente. Confira o card antes de compartilhar. A apresentação mostra destaques, um perfil musical baseado nas repetições e na concentração das escutas e uma comparação com o ano anterior. **Compartilhar card** abre o menu do Android com a imagem atual em PNG.
 
 ### Personalização e widgets
 
@@ -129,7 +129,7 @@ Na versão de produção, o app consulta o GitHub ao abrir. Você também pode u
 
 ## Tecnologias
 
-O Fractal Music é um app Android nativo. O próprio aparelho mantém o banco, registra as escutas e calcula as estatísticas. A instalação não exige servidor próprio. As versões abaixo correspondem à [configuração do módulo Android](app/build.gradle.kts) na v1.0.3.
+O Fractal Music é um app Android nativo. O próprio aparelho mantém o banco, registra as escutas e calcula as estatísticas. A instalação não exige servidor próprio. As versões abaixo correspondem à [configuração do módulo Android](app/build.gradle.kts) na v1.0.4.
 
 | Área | Tecnologia | Uso no app |
 | --- | --- | --- |
@@ -167,7 +167,7 @@ Tags `vMAJOR.MINOR.PATCH` disparam o GitHub Actions. Use valores de 0 a 999 para
 O [workflow de qualidade](.github/workflows/quality.yml) roda em pull requests para `main`, por execução manual e antes da publicação de uma versão. O [workflow de publicação](.github/workflows/android-release.yml) só prossegue após a aprovação dessa etapa.
 
 - A suíte JVM inclui testes de importação, migração, backup, registro, interface e um cenário de estresse com 100 mil reproduções sintéticas.
-- A instrumentação usa um emulador Android 14 com pacote debug vazio. Ela testa a navegação e registra tempo de abertura, tempo até o conteúdo, memória PSS e capturas de quatro telas.
+- A instrumentação usa um emulador Android 14 com pacote debug vazio. Ela testa a navegação e registra tempo de abertura, tempo até o conteúdo, memória PSS e capturas de seis telas.
 - O teste rejeita capturas sem contraste. A revisão detalhada do layout é manual. As métricas de desempenho ainda não têm limites de regressão calibrados.
 
 Baixe o artefato `qualidade-android-*` na execução do GitHub Actions em até 14 dias. Para reproduzir a etapa instrumentada, use um emulador descartável vazio e execute os comandos abaixo. Descarte o emulador antes de repetir.

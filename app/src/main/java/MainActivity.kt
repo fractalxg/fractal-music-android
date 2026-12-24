@@ -19,6 +19,7 @@ import androidx.compose.material.icons.automirrored.filled.List as ListIcon
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.*
@@ -162,7 +163,7 @@ class MainActivity:ComponentActivity(){
                         TextButton({feature=""}){Text("Fechar")}
                     }
                     if(feature=="Descobrir") Discover(rows,catalog,labels){feature="";open(it)}
-                    else Story(history,labels,today)
+                    else Story(history,labels,today,catalog)
                 }
             }
         }
@@ -185,7 +186,7 @@ class MainActivity:ComponentActivity(){
             }
             val scroll=rememberLazyListState()
             LaunchedEffect(page,tab,filterKey){scroll.scrollToItem(0)}
-            LazyColumn(Modifier.weight(1f),state=scroll,contentPadding=PaddingValues(horizontal=16.dp,vertical=8.dp),verticalArrangement=Arrangement.spacedBy(10.dp)){
+            LazyColumn(Modifier.weight(1f).testTag("feed"),state=scroll,contentPadding=PaddingValues(horizontal=16.dp,vertical=8.dp),verticalArrangement=Arrangement.spacedBy(10.dp)){
                 if(!settings) item {
                     Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(8.dp)){
                         for(n in listOf(0,LAST_24_HOURS,7,30,90,180,365)) FilterChip(days==n,{days=n},{Text(when(n){0->"Tudo"; LAST_24_HOURS->"24 h"; else->"$n d"})})

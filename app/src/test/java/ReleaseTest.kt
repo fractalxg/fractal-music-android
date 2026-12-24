@@ -5,6 +5,23 @@ import org.junit.Test
 import java.time.*
 
 class ReleaseTest {
+    @Test fun selectsArtForEachStoryAndPeriod(){
+        fun play(a:String,d:Long,digit:String)=entry(date.minusDays(d),a).copy(
+            cover="https://lastfm-img.freetls.fastly.net/i/u/300x300/"+digit.repeat(32)+".jpg")
+        val a=play("A",0,"a")
+        val b=play("B",1,"b")
+        val old=play("C",365,"c")
+        val rows=listOf(a,b,b.copy(time=b.time+1),old)
+        val report=recap(rows,mapOf("B" to "Rock"),date,1,0,zone)
+        val catalog=Catalog(rows)
+        fun images(index:Int)=storyImages(report.slides[index],catalog,emptyMap(),true,java.io.File(".")).map { it.model }
+        assertEquals(listOf(b.cover,a.cover),images(0))
+        for(i in 1..4) assertEquals(listOf(b.cover),images(i))
+        assertEquals(listOf(old.cover),images(report.slides.lastIndex))
+        assertTrue(storyImages(report.slides[0],catalog,emptyMap(),false,java.io.File(".")).isEmpty())
+        val privatePhoto=storyImages(report.slides[1],catalog,mapOf("B" to "private-1.img"),false,java.io.File("."))
+        assertEquals("private-1.img",(privatePhoto.single().model as java.io.File).name)
+    }
     val date=LocalDate.of(2026,3,8)
     val zone=ZoneId.of("America/New_York")
     fun entry(day:LocalDate,artist:String="A")=Play(day.atStartOfDay(zone).toEpochSecond(),artist,"Song","Album")

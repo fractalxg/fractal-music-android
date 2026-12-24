@@ -6,6 +6,7 @@ import androidx.compose.foundation.lazy.grid.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
@@ -36,7 +37,7 @@ fun CoverMosaic(rows:List<Play>,catalog:Catalog,open:(Ref)->Unit){
         value=withContext(Dispatchers.Default){mosaic(rows,catalog)}
     }
     if(visible.isEmpty()) return
-    BoxWithConstraints(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Color(0xFF1C232C)).padding(6.dp)){
+    BoxWithConstraints(Modifier.testTag("cover-wall").fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Color(0xFF1C232C)).padding(6.dp)){
         val lines=mosaicLines(visible.size)
         val count=(visible.size+lines-1)/lines
         val columns=if(count<=4) count.toFloat() else 3.65f
@@ -46,7 +47,7 @@ fun CoverMosaic(rows:List<Play>,catalog:Catalog,open:(Ref)->Unit){
             horizontalArrangement=Arrangement.spacedBy(4.dp,androidx.compose.ui.Alignment.CenterHorizontally),
             verticalArrangement=Arrangement.spacedBy(4.dp)){
             items(visible,key={it.url}){ tile ->
-                Box(Modifier.size(side).clip(RoundedCornerShape(7.dp)).background(Color(0xFF29333F))
+                Box(Modifier.testTag("cover-cell").size(side).clip(RoundedCornerShape(7.dp)).background(Color(0xFF29333F))
                     .clickable {open(tile.ref)},contentAlignment=androidx.compose.ui.Alignment.Center){
                     Text(tile.ref.name.take(1).uppercase(),color=Color.LightGray)
                     SmartArt(tile.ref,tile.url,Modifier.fillMaxSize(),"${tile.ref.name} · ${tile.ref.artist}")
