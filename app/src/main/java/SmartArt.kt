@@ -14,7 +14,7 @@ import java.io.File
 private val sessionLinks=android.util.LruCache<Ref,String>(300)
 
 @Composable fun SmartArt(ref:Ref,initial:Any?,modifier:Modifier,description:String?=null,
-                        discover:Boolean=false,portraitFallback:String?=null,onBitmap:((Bitmap)->Unit)?=null){
+                        loadingChanged:((Boolean)->Unit)?=null,discover:Boolean=false,portraitFallback:String?=null,onBitmap:((Bitmap)->Unit)?=null){
     val ctx=LocalContext.current
     val online=LoadImages.current
     if(!online && initial !is File) return
@@ -23,11 +23,15 @@ private val sessionLinks=android.util.LruCache<Ref,String>(300)
     var tried by remember(ref,initial){mutableStateOf(setOf<ArtSource>())}
     var lookup by remember(ref,initial){mutableStateOf(model==null && discover)}
     LaunchedEffect(ref,initial,lookup,tried){
-        if(!lookup || !ctx.coversEnabled() || ref.kind==Kind.ARTIST) return@LaunchedEffect
+        if(!lookup) return@LaunchedEffect
+        if(!ctx.coversEnabled() || ref.kind==Kind.ARTIST){
+            loadingChanged?.invoke(false)
+            return@LaunchedEffect
+        }
         val next=try {withContext(Dispatchers.IO){alternativeArt(ref,tried)}}
             catch(e:CancellationException){throw e}
             catch(e:Exception){null}
-        if(next!=null) model=next
+        if(next!=null) model=next else loadingChanged?.invoke(false)
         lookup=false
     }
     if(model!=null) AsyncImage(
@@ -35,7 +39,9 @@ private val sessionLinks=android.util.LruCache<Ref,String>(300)
             ImageRequest.Builder(ctx).data(model).allowHardware(onBitmap==null)
                 .addHeader("User-Agent","FractalMusic/${BuildConfig.VERSION_NAME} (https://github.com/fractalxg/fractal-music-android)").build()
         },contentDescription=description,modifier=modifier,contentScale=ContentScale.Crop,
+        onLoading={loadingChanged?.invoke(true)},
         onSuccess={state->
+            loadingChanged?.invoke(false)
             if(ref.kind!=Kind.ARTIST && model is String && model!=initial) sessionLinks.put(ref,model as String)
             (state.result.drawable as? BitmapDrawable)?.bitmap?.let { onBitmap?.invoke(it) }
         },
@@ -47,6 +53,7 @@ private val sessionLinks=android.util.LruCache<Ref,String>(300)
                 artSource(model as String)?.let { source -> tried=tried+source }
                 model=null
                 lookup=tried.size<ArtSource.entries.size
+                if(!lookup) loadingChanged?.invoke(false)
             }
         })
 }

@@ -251,7 +251,7 @@ class MainActivity:ComponentActivity(){
                     if(page==2 && (stats.previous ?: 0)>0) item(key="insights-$filterKey"){ Insights(history,stats,catalog,open) }
                 } else if(page==0){
                     if(flags["summary"]!=false) item { Summary(stats) }
-                    if(images && flags["mosaic"]!=false) item(key="covers-$filterKey"){ CoverMosaic(rows,catalog,open) }
+                    if(images && flags["mosaic"]!=false) item(key="covers-$filterKey"){ CoverMosaic(rows,catalog,open,wallSettings(flags)) }
                     if(flags["chart"]!=false) item { ActivityChart(stats) }
                 } else if(page==2){
                     item(key="insights-$filterKey"){ Insights(history,stats,catalog,open) }

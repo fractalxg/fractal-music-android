@@ -53,6 +53,12 @@ fun recap(history:List<Play>,labels:Map<String,String>,today:LocalDate,mode:Int,
     rank(rows,Kind.ALBUM).firstOrNull()?.let {slides+=Slide("Álbum favorito",it.ref.name,"${it.ref.artist} · ${it.count} reproduções",it.ref,listOf(it.ref))}
     genreChart(rows,labels).firstOrNull()?.let {slides+=Slide("Gênero em destaque",it.key,"${it.value} reproduções classificadas nesse gênero",
         art=covers.filter {ref->labels[ref.artist]?.trim()?.lowercase()==it.key})}
+    val albums=covers.filter {it.kind==Kind.ALBUM}
+    val singles=covers.filter {it.kind==Kind.SONG}
+    if(albums.isNotEmpty()) slides+=Slide("Mural de álbuns",if(albums.size==1)"1 álbum" else "${albums.size} álbuns",
+        "Capas disponíveis em ordem de reproduções.",art=albums)
+    if(singles.isNotEmpty()) slides+=Slide("Singles e faixas sem álbum",if(singles.size==1)"1 faixa" else "${singles.size} faixas",
+        "Escutas sem álbum informado no período.",art=singles)
     val unique=songs.size*100/rows.size
     slides+=(when {
         rows.size<5 -> Slide("Seu perfil","Primeiros acordes","Poucos registros para identificar um padrão.")

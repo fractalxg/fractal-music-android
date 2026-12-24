@@ -37,10 +37,15 @@ class CoversTest {
         assertNotEquals(coverIdentity(url),coverIdentity(url.replace("abc","def")))
     }
 
-    @Test fun gridKeepsThreeLines(){
-        assertEquals(1,mosaicLines(1))
-        assertEquals(2,mosaicLines(2))
-        for(n in listOf(3,8,12,80)) assertEquals(3,mosaicLines(n))
+    @Test fun gridAdaptsToAvailableArt(){
+        val settings=WallSettings()
+        for(n in 1..7) assertEquals(1,settings.rows(n))
+        for(n in 8..11) assertEquals(2,settings.rows(n))
+        for(n in 12..50) assertEquals(3,settings.rows(n))
+        val custom=wallSettings(mapOf("wallColumns" to 3,"wallRows" to 4,"wallLimit" to 9))
+        assertEquals(9,custom.shown(100))
+        assertEquals(3,custom.rows(100))
+        assertEquals(4,custom.copy(limit=0).rows(100))
     }
 
     @Test fun sourceMissFallsBackWithoutReplacingKnownAlbums(){

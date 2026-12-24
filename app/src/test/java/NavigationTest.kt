@@ -46,6 +46,7 @@ class NavigationTest {
         org.junit.Assert.assertEquals(1350,image.height)
     }
     @Test fun opensRecapAndDiscovery(){
+        ui.activity.syncPrefs().edit().putBoolean("enabled",false).commit()
         val db=MusicDb.get(ui.activity)
         kotlinx.coroutines.runBlocking(kotlinx.coroutines.Dispatchers.IO){
             db.library().save(listOf(Play(System.currentTimeMillis()/1000,"Banda","Som","Disco")))

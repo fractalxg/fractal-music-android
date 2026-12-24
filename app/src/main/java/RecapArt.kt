@@ -18,7 +18,7 @@ import java.io.File
 internal fun recapRefs(rows:List<Play>):List<Ref> = rows.groupingBy { it.coverRef() }
     .eachCount().entries.sortedByDescending { it.value }.map { it.key }
 
-internal data class StoryImage(val ref:Ref,val model:Any)
+internal data class StoryImage(val ref:Ref,val model:Any?)
 
 internal fun storyImages(slide:Slide,catalog:Catalog,photos:Map<String,String>,online:Boolean,dir:File):List<StoryImage>{
     val result=mutableListOf<StoryImage>()
@@ -42,6 +42,10 @@ internal fun storyImages(slide:Slide,catalog:Catalog,photos:Map<String,String>,o
         if(result.size>=8) break
         portrait(ref.artist)
     }
+    if(online && result.isEmpty()){
+        // The metadata queue may not have reached these releases yet.
+        slide.art.take(3).forEach { result+=StoryImage(it,null) }
+    }
     return result
 }
 
@@ -51,7 +55,7 @@ private suspend fun Context.storyBitmap(item:StoryImage,size:Int):Bitmap? {
             .allowHardware(false).addHeader("User-Agent","FractalMusic/${BuildConfig.VERSION_NAME} (https://github.com/fractalxg/fractal-music-android)").build()
         return (imageLoader.execute(request).drawable as? BitmapDrawable)?.bitmap
     }
-    load(item.model)?.let {return it}
+    item.model?.let { model -> load(model)?.let { return it } }
     if(item.ref.kind==Kind.ARTIST || !coversEnabled()) return null
     val excluded=setOfNotNull(artSource(item.model.toString()))
     val url=alternativeArt(item.ref,excluded) ?: return null

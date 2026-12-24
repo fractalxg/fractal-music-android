@@ -114,6 +114,7 @@ val homeOptions=linkedMapOf("summary" to "Seu ritmo","mosaic" to "Mosaico de cap
                 Text(title,Modifier.weight(1f))
                 Switch(flags[key]!=false,{prefs.edit().putBoolean(key,it).apply()})
             }
+            if(key=="mosaic" && flags[key]!=false) WallOptions(prefs,wallSettings(flags))
         }
     }
 }

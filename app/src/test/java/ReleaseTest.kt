@@ -25,6 +25,13 @@ class ReleaseTest {
     val date=LocalDate.of(2026,3,8)
     val zone=ZoneId.of("America/New_York")
     fun entry(day:LocalDate,artist:String="A")=Play(day.atStartOfDay(zone).toEpochSecond(),artist,"Song","Album")
+    @Test fun separateAlbumAndSingleWalls(){
+        val album=entry(date)
+        val single=album.copy(album="",title="Another")
+        val slides=recap(listOf(album,single),emptyMap(),date,1,0,zone).slides
+        assertEquals(listOf(album.coverRef()),slides.single {it.heading=="Mural de álbuns"}.art)
+        assertEquals(listOf(single.coverRef()),slides.single {it.heading.startsWith("Singles")}.art)
+    }
     @Test fun calendarDayAndDuration(){
         val plays=listOf(entry(date).copy(durationMs=90000),entry(date).copy(time=entry(date).time+82799),
             entry(date.minusDays(1)),entry(date.plusDays(1)))

@@ -55,8 +55,8 @@ class DeviceTest {
         }.build()
         coil.Coil.setImageLoader(loader)
         val now=System.currentTimeMillis()/1000-60
-        db.save(List(240){i->Play(now-i*600L,"Grupo ${i%8}","Faixa ${i%20}","Disco ${i%4}",
-            cover="https://lastfm-img.freetls.fastly.net/i/u/300x300/"+(i%8+1).toString().repeat(32)+".jpg")})
+        db.save(List(240){i->Play(now-i*600L,"Grupo ${i%8}","Faixa ${i%20}","Disco ${i%16}",
+            cover="https://lastfm-img.freetls.fastly.net/i/u/300x300/"+(i%16).toString(16).repeat(32)+".jpg")})
         val start=SystemClock.elapsedRealtime()
         ActivityScenario.launch(MainActivity::class.java).use {
             ui.waitUntil(20000){ui.onAllNodesWithText("Retrospectiva").fetchSemanticsNodes().isNotEmpty()}
@@ -73,6 +73,12 @@ class DeviceTest {
             val cells=ui.onAllNodesWithTag("cover-cell").fetchSemanticsNodes()
             Assert.assertEquals(3,cells.map { it.boundsInRoot.top }.distinct().size)
             capture("mural")
+            ctx.getSharedPreferences("options",0).edit().putInt("wallLimit",4).commit()
+            ui.waitUntil(10000){ ui.onAllNodesWithTag("cover-cell").fetchSemanticsNodes().size==4 }
+            ui.onNodeWithTag("cover-wall").performScrollTo()
+            val compact=ui.onAllNodesWithTag("cover-cell").fetchSemanticsNodes()
+            Assert.assertEquals(1,compact.map { it.boundsInRoot.top }.distinct().size)
+            capture("mural-compacto")
             ui.onNodeWithTag("feed").performScrollToIndex(0)
             val sample=Bitmap.createBitmap(100,100,Bitmap.Config.ARGB_8888)
             sample.eraseColor(android.graphics.Color.MAGENTA)
