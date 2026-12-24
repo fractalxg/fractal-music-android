@@ -1,10 +1,6 @@
 package io.github.fractalxg.music
 
-import android.content.Context
-import android.content.Intent
 import android.graphics.Bitmap
-import android.graphics.Paint
-import android.graphics.Shader
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
@@ -12,9 +8,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.*
-import androidx.core.content.FileProvider
 import kotlinx.coroutines.*
-import java.io.File
 import java.time.*
 
 data class Slide(val heading:String,val big:String,val caption:String,val focus:Ref?=null,val art:List<Ref> = emptyList())
@@ -72,56 +66,13 @@ fun recap(history:List<Play>,labels:Map<String,String>,today:LocalDate,mode:Int,
     return Recap(dates,slides,dominant?.key.orEmpty())
 }
 
-internal fun cardIntent(ctx:Context,date:String,slide:Slide,art:List<Bitmap> = emptyList(),genre:String=""):Intent {
-    val bitmap=Bitmap.createBitmap(1080,1350,Bitmap.Config.ARGB_8888)
-    val canvas=android.graphics.Canvas(bitmap)
-    val theme=palette(genre)
-    val paint=Paint(Paint.ANTI_ALIAS_FLAG)
-    paint.shader=android.graphics.LinearGradient(0f,0f,1080f,1350f,theme.wash.toInt(),theme.base.toInt(),Shader.TileMode.CLAMP)
-    canvas.drawPaint(paint)
-    paint.shader=null
-    paint.color=theme.accent.toInt()
-    paint.textSize=39f
-    paint.isFakeBoldText=true
-    canvas.drawText("FRACTAL   /   MUSIC",76f,120f,paint)
-    canvas.drawText(date,76f,1280f,paint)
-    paint.textAlign=Paint.Align.RIGHT
-    paint.textSize=31f
-    canvas.drawText(genre.uppercase().take(19),1004f,120f,paint)
-    paint.textAlign=Paint.Align.LEFT
-    paint.textSize=39f
-    canvas.save()
-    canvas.translate(60f,155f)
-    drawSleeves(canvas,art,theme,1f)
-    canvas.restore()
-    canvas.drawText(slide.heading,76f,705f,paint)
-    paint.color=android.graphics.Color.WHITE
-    fun block(text:String,y:Float,size:Float,lines:Int){
-        val style=android.text.TextPaint(paint).apply { textSize=size }
-        val layout=android.text.StaticLayout.Builder.obtain(text,0,text.length,style,920)
-            .setMaxLines(lines).setEllipsize(android.text.TextUtils.TruncateAt.END).build()
-        canvas.save()
-        canvas.translate(76f,y)
-        layout.draw(canvas)
-        canvas.restore()
-    }
-    block(slide.big,730f,68f,3)
-    paint.isFakeBoldText=false
-    block(slide.caption,1010f,38f,4)
-    val folder=File(ctx.cacheDir,"cards").apply {mkdirs()}
-    folder.listFiles()?.filter {it.lastModified()<System.currentTimeMillis()-86400000}?.forEach { it.delete() }
-    val file=File.createTempFile("fractal-",".png",folder)
-    try {file.outputStream().use { check(bitmap.compress(Bitmap.CompressFormat.PNG,100,it)) }} finally {bitmap.recycle()}
-    val uri=FileProvider.getUriForFile(ctx,ctx.packageName+".updates",file)
-    return Intent(Intent.ACTION_SEND).setType("image/png").putExtra(Intent.EXTRA_STREAM,uri)
-        .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-}
-
 @Composable fun Story(history:List<Play>,labels:Map<String,String>,today:LocalDate,catalog:Catalog){
     var mode by remember {mutableIntStateOf(1)}
     var offset by remember {mutableLongStateOf(0L)}
     val ctx=LocalContext.current
-    val scope=rememberCoroutineScope()
+    val prefs=remember {ctx.getSharedPreferences("options",0)}
+    val flags=observePrefs(prefs)
+    val settings=recapSettings(flags)
     val zone=ZoneId.systemDefault()
     val earliest=remember(history){history.minOfOrNull {it.time} ?: 0L}
     Column(Modifier.verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(12.dp)){
@@ -144,14 +95,20 @@ internal fun cardIntent(ctx:Context,date:String,slide:Slide,art:List<Bitmap> = e
             else key(report){
                 var index by remember { mutableIntStateOf(0) }
                 var auto by remember { mutableStateOf(false) }
-                var error by remember { mutableStateOf(false) }
-                var saving by remember { mutableStateOf(false) }
+                var share by remember { mutableStateOf<ShareCard?>(null) }
                 val slide=report.slides[index]
                 val portraits=Portraits.current
                 val online=LoadImages.current
-                val sources=remember(slide,catalog,portraits,online){
-                    storyImages(slide,catalog,portraits,online,ctx.filesDir)
+                val single=slide.focus!=null
+                val wall=if(!single) settings else null
+                val all=remember(slide,catalog,portraits,online,settings){
+                    storyImages(slide,catalog,portraits,online,ctx.filesDir,
+                        if(single) 8 else if(settings.limit==0) Int.MAX_VALUE else settings.limit)
                 }
+                val capacity=if(single)8 else settings.columns*settings.rows(all.size)
+                val pages=((all.size+capacity-1)/capacity).coerceAtLeast(1)
+                var page by remember(index,settings,pages){mutableIntStateOf(0)}
+                val sources=remember(all,capacity,page){all.drop(page*capacity).take(capacity)}
                 var art by remember(index,sources){mutableStateOf<List<Bitmap>>(emptyList())}
                 var loading by remember(index,sources){mutableStateOf(sources.isNotEmpty())}
                 LaunchedEffect(index,sources){
@@ -165,7 +122,12 @@ internal fun cardIntent(ctx:Context,date:String,slide:Slide,art:List<Bitmap> = e
                     }
                 }
                 LinearProgressIndicator(progress={(index+1f)/report.slides.size},modifier=Modifier.fillMaxWidth())
-                StoryPoster(report,index,art,loading)
+                StoryPoster(report,index,art,loading,wall)
+                if(pages>1) Row(Modifier.fillMaxWidth(),Arrangement.SpaceBetween,androidx.compose.ui.Alignment.CenterVertically){
+                    TextButton({auto=false;page--},enabled=page>0){Text("‹ Capas")}
+                    Text("${page+1} / $pages")
+                    TextButton({auto=false;page++},enabled=page<pages-1){Text("Capas ›")}
+                }
                 Row(Modifier.fillMaxWidth(),Arrangement.SpaceBetween){
                     TextButton({auto=false;index--},enabled=index>0){Text("Voltar")}
                     Button({if(!auto && index==report.slides.lastIndex)index=0;auto=!auto}){Text(if(auto)"Pausar" else "Reproduzir")}
@@ -173,16 +135,10 @@ internal fun cardIntent(ctx:Context,date:String,slide:Slide,art:List<Bitmap> = e
                 }
                 OutlinedButton({
                     auto=false
-                    val sharedArt=art
-                    saving=true
-                    scope.launch {
-                        try {
-                            val intent=withContext(Dispatchers.IO){cardIntent(ctx,report.dates,slide,sharedArt,report.genre)}
-                            ctx.startActivity(Intent.createChooser(intent,"Compartilhar card"))
-                        }catch(e:Exception){error=true}finally{saving=false}
-                    }
-                },enabled=!saving && (!loading || art.isNotEmpty())){Text("Compartilhar card")}
-                if(error) Text("Não foi possível compartilhar a imagem.")
+                    share=ShareCard(report.dates,slide,art,report.genre,wall)
+                },enabled=!loading || art.isNotEmpty()){Text("Compartilhar card")}
+                WallOptions(prefs,settings,true){auto=false}
+                share?.let { request->ShareDialog(request,prefs){share=null} }
             }
         }
     }

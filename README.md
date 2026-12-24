@@ -2,7 +2,7 @@
 
 Acompanhe o que você ouve no Android, importe seu histórico do Last.fm e descubra como seus hábitos musicais mudam ao longo do tempo. O Fractal Music registra as escutas no aparelho e calcula as estatísticas localmente. Você pode começar sem conta, assinatura ou chave de API.
 
-**Android 8.0 ou superior** · [Baixar o APK mais recente](https://github.com/fractalxg/fractal-music-android/releases/latest) · [Notas da v1.0.6](https://github.com/fractalxg/fractal-music-android/releases/tag/v1.0.6) · [Testes no GitHub Actions](https://github.com/fractalxg/fractal-music-android/actions)
+**Android 8.0 ou superior** · [Baixar o APK mais recente](https://github.com/fractalxg/fractal-music-android/releases/latest) · [Notas da v1.0.7](https://github.com/fractalxg/fractal-music-android/releases/tag/v1.0.7) · [Testes no GitHub Actions](https://github.com/fractalxg/fractal-music-android/actions)
 
 [Funções por aba](#onde-encontrar-cada-função) · [Backup](#importação-e-backup) · [Privacidade](#privacidade-e-serviços-online) · [Tecnologias](#tecnologias) · [Testes](#testes-automatizados)
 
@@ -73,7 +73,15 @@ No perfil do artista, veja as faixas mais ouvidas, a discografia presente na bib
 
 **Início → Descobrir** sugere artistas da biblioteca com base nos gêneros do período, álbuns para revisitar e faixas que você não ouve há pelo menos 90 dias. Os cards mostram o retrato do artista ou uma capa disponível, com acesso ao perfil dos itens da biblioteca. Há uma seleção offline para alguns estilos. **Buscar sugestões** consulta o MusicBrainz pelo gênero escolhido e procura artistas e álbuns fora da biblioteca. Os atalhos abrem buscas no Spotify, YouTube Music ou Deezer.
 
-**Início → Retrospectiva** tem seus próprios controles de semana, mês e ano. A semana começa na segunda-feira. Use **Anterior** para rever períodos passados e **Reproduzir** para iniciar a apresentação animada. A paleta e os grafismos seguem o gênero mais ouvido do período. Capas e textos entram em sequência e ficam estáticos. Os cards exibem um mosaico de até oito capas do período, fotos de artistas e capas dos destaques. Há murais separados para álbuns e para singles e faixas sem álbum quando existem registros dessas categorias. O PNG inclui as imagens visíveis, inclusive fotos escolhidas manualmente. Confira o card antes de compartilhar. A apresentação mostra destaques, um perfil musical baseado nas repetições e na concentração das escutas e uma comparação com o ano anterior. **Compartilhar card** abre o menu do Android com a imagem atual em PNG.
+**Início → Retrospectiva** tem seus próprios controles de semana, mês e ano. A semana começa na segunda-feira. Use **Anterior** para rever períodos passados e **Reproduzir** para iniciar a apresentação animada. A paleta e os grafismos seguem o gênero mais ouvido do período. Capas e textos entram em sequência e ficam estáticos. Por padrão, os cards exibem um mosaico de até oito capas do período, fotos de artistas e capas dos destaques. Há murais separados para álbuns e para singles e faixas sem álbum quando existem registros dessas categorias. O PNG inclui as imagens visíveis, inclusive fotos escolhidas manualmente. Confira o card antes de compartilhar. A apresentação mostra destaques, um perfil musical baseado nas repetições e na concentração das escutas e uma comparação com o ano anterior. Em **Configurar retrospectiva**, escolha linhas, colunas e limite de capas separadamente do Início. Quando houver várias páginas, use as setas do mural antes de compartilhar.
+
+**Compartilhar card** abre uma prévia do PNG com três opções. O app lembra a última escolha e envia ao menu do Android somente a página visível.
+
+| Formato | Resolução | Uso sugerido |
+| --- | --- | --- |
+| Vertical 9:16 | 1080 × 1920 | Celular e Stories |
+| Horizontal 16:9 | 1920 × 1080 | Computador e X |
+| Retrato 4:5 | 1080 × 1350 | Feed |
 
 ### Personalização e widgets
 
@@ -131,7 +139,7 @@ Na versão de produção, o app consulta o GitHub ao abrir. Você também pode u
 
 ## Tecnologias
 
-O Fractal Music é um app Android nativo. O próprio aparelho mantém o banco, registra as escutas e calcula as estatísticas. A instalação não exige servidor próprio. As versões abaixo correspondem à [configuração do módulo Android](app/build.gradle.kts) na v1.0.6.
+O Fractal Music é um app Android nativo. O próprio aparelho mantém o banco, registra as escutas e calcula as estatísticas. A instalação não exige servidor próprio. As versões abaixo correspondem à [configuração do módulo Android](app/build.gradle.kts) na v1.0.7.
 
 | Área | Tecnologia | Uso no app |
 | --- | --- | --- |

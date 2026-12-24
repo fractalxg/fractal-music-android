@@ -15,6 +15,18 @@ class NavigationTest {
         override fun before(){ androidx.work.testing.WorkManagerTestInitHelper.initializeTestWorkManager(org.robolectric.RuntimeEnvironment.getApplication()) }
     }
     @get:Rule(order=1) val ui=createAndroidComposeRule<MainActivity>()
+    @Test fun exportsThreeShapes(){
+        val choices=mapOf(CardFormat.PHONE to (1080 to 1920),CardFormat.DESKTOP to (1920 to 1080),CardFormat.FEED to (1080 to 1350))
+        val image=android.graphics.Bitmap.createBitmap(120,120,android.graphics.Bitmap.Config.ARGB_8888)
+        for((format,size) in choices){
+            val card=ShareCard("01/01/26",Slide("Mural","Título longo ".repeat(15),"Texto ".repeat(50)),
+                List(12){image},"Rock",WallSettings())
+            val out=renderCard(card,format)
+            org.junit.Assert.assertEquals(size.first,out.width)
+            org.junit.Assert.assertEquals(size.second,out.height)
+            out.recycle()
+        }
+    }
     @Test fun automaticBackupWritesRestorableFile(){
         val ctx=ui.activity.applicationContext
         val target=java.io.File.createTempFile("backup-test",".json",ctx.cacheDir)
@@ -57,6 +69,10 @@ class NavigationTest {
         ui.waitUntil(5000){ui.onAllNodesWithText("Seu som em números").fetchSemanticsNodes().isNotEmpty()}
         ui.onNodeWithText("Avançar").performScrollTo().performClick()
         ui.onNodeWithText("Artista mais ouvido").assertExists()
+        ui.onNodeWithText("Compartilhar card").performScrollTo().performClick()
+        ui.onNodeWithText("Computador · X 16:9").performClick()
+        ui.onNodeWithText("PNG · 1920 × 1080 px").assertExists()
+        ui.onNodeWithText("Cancelar").performClick()
         ui.onNodeWithText("Fechar").performClick()
         ui.onNodeWithText("Descobrir").performClick()
         ui.onNodeWithText("Fora da sua biblioteca").assertExists()

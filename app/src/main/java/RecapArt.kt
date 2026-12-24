@@ -16,7 +16,7 @@ internal fun recapRefs(rows:List<Play>):List<Ref> = rows.groupingBy { it.coverRe
 
 internal data class StoryImage(val ref:Ref,val model:Any?)
 
-internal fun storyImages(slide:Slide,catalog:Catalog,photos:Map<String,String>,online:Boolean,dir:File):List<StoryImage>{
+internal fun storyImages(slide:Slide,catalog:Catalog,photos:Map<String,String>,online:Boolean,dir:File,maxItems:Int=8):List<StoryImage>{
     val result=mutableListOf<StoryImage>()
     val seen=hashSetOf<String>()
     fun portrait(artist:String){
@@ -32,15 +32,15 @@ internal fun storyImages(slide:Slide,catalog:Catalog,photos:Map<String,String>,o
     if(online) for(ref in slide.art){
         val url=catalog.cover(ref) ?: continue
         if(seen.add(coverIdentity(url))) result+=StoryImage(ref,url)
-        if(result.size>=8) break
+        if(result.size>=maxItems) break
     }
-    for(ref in slide.art){
-        if(result.size>=8) break
+    if(result.isEmpty() || slide.focus!=null) for(ref in slide.art){
+        if(result.size>=maxItems) break
         portrait(ref.artist)
     }
     if(online && result.isEmpty()){
         // The metadata queue may not have reached these releases yet.
-        slide.art.take(3).forEach { result+=StoryImage(it,null) }
+        slide.art.take(minOf(maxItems,3)).forEach { result+=StoryImage(it,null) }
     }
     return result
 }

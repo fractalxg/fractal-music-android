@@ -52,7 +52,7 @@ private fun phase(progress:Float,delay:Float):Float {
 }
 
 // All art, including the entrance transforms, stays inside a 960 × 480 viewport.
-internal fun drawSleeves(canvas:android.graphics.Canvas,images:List<Bitmap>,theme:StoryPalette,progress:Float){
+internal fun drawSleeves(canvas:android.graphics.Canvas,images:List<Bitmap>,theme:StoryPalette,progress:Float,wall:WallSettings?=null){
     canvas.save()
     canvas.clipRect(0,0,960,480)
     val pen=Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
@@ -85,7 +85,7 @@ internal fun drawSleeves(canvas:android.graphics.Canvas,images:List<Bitmap>,them
     pen.alpha=255
     fun sleeve(index:Int,left:Float,top:Float,side:Float,angle:Float){
         val b=images[index]
-        val t=phase(progress,.055f*index)
+        val t=phase(progress,.40f*index/(images.size-1).coerceAtLeast(1))
         val cx=left+side/2
         val cy=top+side/2
         canvas.save()
@@ -104,7 +104,17 @@ internal fun drawSleeves(canvas:android.graphics.Canvas,images:List<Bitmap>,them
         canvas.drawBitmap(b,Rect(x,y,x+crop,y+crop),box,pen)
         canvas.restore()
     }
-    when(images.size){
+    if(wall!=null && images.size>1 && !(images.size==8 && wall.columns==4)){
+        val cols=minOf(wall.columns,images.size)
+        val rows=(images.size+cols-1)/cols
+        val step=minOf(940f/cols,460f/rows)
+        images.indices.forEach { i ->
+            val row=i/cols
+            val rowSize=minOf(cols,images.size-row*cols)
+            sleeve(i,(960f-step*rowSize)/2+step*(i%cols)+4,
+                (480f-step*rows)/2+step*row+4,step-8,0f)
+        }
+    } else when(images.size){
         0,1->{
             val x=if(images.isEmpty())480f else 470f+155f*phase(progress,.1f)
             pen.color=0xff101018.toInt()
@@ -154,7 +164,7 @@ internal fun drawSleeves(canvas:android.graphics.Canvas,images:List<Bitmap>,them
     return anim.asState()
 }
 
-@Composable internal fun StoryPoster(report:Recap,index:Int,art:List<Bitmap>,loading:Boolean){
+@Composable internal fun StoryPoster(report:Recap,index:Int,art:List<Bitmap>,loading:Boolean,wall:WallSettings?){
     val slide=report.slides[index]
     val theme=palette(report.genre)
     val accent=Ink(theme.accent)
@@ -177,7 +187,7 @@ internal fun drawSleeves(canvas:android.graphics.Canvas,images:List<Bitmap>,them
             val canvas=drawContext.canvas.nativeCanvas
             canvas.save()
             canvas.scale(size.width/960f,size.height/480f)
-            drawSleeves(canvas,art,theme,covers.value)
+            drawSleeves(canvas,art,theme,covers.value,wall)
             canvas.restore()
         }
         if(loading) LinearProgressIndicator(Modifier.fillMaxWidth().height(2.dp),color=accent)

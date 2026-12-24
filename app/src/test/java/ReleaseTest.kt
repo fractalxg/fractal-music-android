@@ -5,6 +5,14 @@ import org.junit.Test
 import java.time.*
 
 class ReleaseTest {
+    @Test fun separatePreferencesForStoryAndHome(){
+        val flags=mapOf("wallRows" to 4,"wallColumns" to 3,"storyRows" to 2,"storyColumns" to 5,"storyLimit" to 10)
+        assertEquals(WallSettings(2,5,10),recapSettings(flags))
+        assertEquals(WallSettings(4,3,0),wallSettings(flags))
+        val data=List(14){entry(date,"Artist $it").copy(cover="https://lastfm-img.freetls.fastly.net/i/u/300x300/"+it.toString(16).repeat(32)+".jpg")}
+        val slide=recap(data,emptyMap(),date,1,0,zone).slides.first()
+        assertEquals(10,storyImages(slide,Catalog(data),emptyMap(),true,java.io.File("."),10).size)
+    }
     @Test fun periodGenreSelectsStoryDesign(){
         val songs=listOf(entry(date),entry(date.minusDays(1)),entry(date.minusDays(5),"B"))
         val story=recap(songs,mapOf("A" to "Trap","B" to "Rock"),date,1,0,zone)
