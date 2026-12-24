@@ -2,8 +2,6 @@ package io.github.fractalxg.music
 
 import android.content.Context
 import androidx.work.*
-import coil.imageLoader
-import coil.request.ImageRequest
 import kotlinx.coroutines.*
 import java.util.concurrent.TimeUnit
 
@@ -81,10 +79,6 @@ class MetadataWorker(context:Context,params:WorkerParameters):CoroutineWorker(co
         } else {
             withContext(Dispatchers.Main){
                 if(!photos.contains(name) && !misses.contains(name)) photos.edit().putString(name,file).apply()
-            }
-            if(photos.getString(name,null)==file){
-                ctx.imageLoader.execute(ImageRequest.Builder(ctx).data(photoUrl(file)).size(500)
-                    .addHeader("User-Agent","FractalMusic/${BuildConfig.VERSION_NAME} (https://github.com/fractalxg/fractal-music-android)").build())
             }
         }
     }

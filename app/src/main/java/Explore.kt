@@ -11,14 +11,11 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.*
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.*
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.*
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.*
 import androidx.compose.ui.window.*
-import coil.compose.AsyncImage
-import coil.request.ImageRequest
 import kotlinx.coroutines.*
 import java.io.File
 import java.time.*
@@ -33,7 +30,7 @@ fun atTime(seconds:Long)=Instant.ofEpochSecond(seconds).atZone(ZoneId.systemDefa
 val Portraits=compositionLocalOf<Map<String,String>> { emptyMap() }
 val LoadImages=compositionLocalOf { true }
 
-@Composable fun Artwork(ref:Ref,cover:String?,size:Dp=50.dp){
+@Composable fun Artwork(ref:Ref,cover:String?,size:Dp=50.dp,square:Boolean=false,discover:Boolean=false,onBitmap:((android.graphics.Bitmap)->Unit)?=null){
     val artist=ref.kind==Kind.ARTIST
     val photo=if(artist) Portraits.current[ref.artist] else null
     val ctx=LocalContext.current
@@ -44,18 +41,12 @@ val LoadImages=compositionLocalOf { true }
         photo!=null -> photoUrl(photo)
         else -> cover
     }
-    val shape=if(artist) CircleShape else RoundedCornerShape(12.dp)
-    var failed by remember(model){mutableStateOf(false)}
+    val shape=if(artist && !square) CircleShape else RoundedCornerShape(12.dp)
     Box(Modifier.size(size).clip(shape).background(Brush.linearGradient(listOf(Color(0xFF314B53),Color(0xFF352E56)))),
         contentAlignment=Alignment.Center){
         Text(ref.name.take(1).uppercase(),color=accent,fontWeight=FontWeight.Bold,fontSize=(size.value*.39f).sp)
-        if(model!=null) AsyncImage(
-            model=remember(model){ImageRequest.Builder(ctx).data(model)
-                .addHeader("User-Agent","FractalMusic/${BuildConfig.VERSION_NAME} (https://github.com/fractalxg/fractal-music-android)").build()},
-            contentDescription=null,modifier=Modifier.fillMaxSize(),contentScale=ContentScale.Crop,
-            onError={failed=true},onSuccess={failed=false})
+        SmartArt(ref,model,Modifier.fillMaxSize(),discover=discover,portraitFallback=cover,onBitmap=onBitmap)
     }
-    if(failed && size>100.dp) Text("Imagem indisponível",style=MaterialTheme.typography.bodySmall)
 }
 
 @Composable fun EntryRow(entry:Entry,catalog:Catalog,open:(Ref)->Unit,position:Int?=null,subtitle:String?=null,cover:String?=null){

@@ -7,6 +7,10 @@ import androidx.compose.foundation.lazy.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.*
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.*
@@ -84,14 +88,32 @@ private suspend fun findNew(tag:String,known:Set<String>):List<Ref>{
                     if(status.isNotEmpty()) Text(status)
                     val offline=if(result.isEmpty()) offlinePicks(tag.orEmpty(),known) else emptyList()
                     if(offline.isNotEmpty()) Text("Seleção offline • estilos próximos",color=MaterialTheme.colorScheme.primary)
-                    (result+offline).forEach { ref->Text("${ref.artist} • ${ref.name}");Streaming(ref) }
+                    LazyRow(horizontalArrangement=Arrangement.spacedBy(10.dp)){
+                        items(result+offline){ref ->
+                            Column(Modifier.width(174.dp)){
+                                DiscoverCard(ref,null,0,null)
+                                Streaming(ref)
+                            }
+                        }
+                    }
                 }
             }
         }
         if(local==null) item {LinearProgressIndicator(Modifier.fillMaxWidth())}
         local.orEmpty().forEach { (title,entries)->
             if(entries.isNotEmpty()) item {
-                Panel(title){entries.forEach { EntryRow(it,catalog,open) }}
+                Panel(title){
+                    LazyRow(horizontalArrangement=Arrangement.spacedBy(10.dp)){
+                        items(entries){entry->
+                            val ref=entry.ref
+                            val url=remember(ref,catalog){
+                                if(ref.kind==Kind.ARTIST) catalog.plays(ref).firstNotNullOfOrNull {catalog.cover(it)}
+                                else catalog.cover(ref)
+                            }
+                            DiscoverCard(ref,url,entry.count,open)
+                        }
+                    }
+                }
             }
         }
         item {Text("Sugestões locais usam o período escolhido e o histórico completo. Os números mostram reproduções totais.")}
@@ -115,4 +137,17 @@ fun offlinePicks(tag:String,known:Set<String>):List<Ref>{
         else -> emptyList()
     }
     return pairs.filterNot { it.first.lowercase() in known }.map {Ref(Kind.ALBUM,it.first,it.second)}
+}
+
+@Composable private fun DiscoverCard(ref:Ref,url:String?,count:Int,open:((Ref)->Unit)?){
+    Box(Modifier.size(174.dp).clip(RoundedCornerShape(14.dp))
+        .then(if(open!=null) Modifier.clickable {open(ref)} else Modifier)){
+        Artwork(ref,url,174.dp,square=true,discover=open==null)
+        Column(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Transparent,Color.Black.copy(alpha=.2f),Color(0xF5091016))))
+            .padding(10.dp),verticalArrangement=Arrangement.Bottom){
+            Text(ref.name,maxLines=2,overflow=TextOverflow.Ellipsis,style=MaterialTheme.typography.titleMedium,color=Color.White)
+            if(ref.kind!=Kind.ARTIST) Text(ref.artist,maxLines=1,overflow=TextOverflow.Ellipsis,color=Color.White)
+            if(count>0) Text(if(count==1)"1 reprodução" else "$count reproduções",style=MaterialTheme.typography.labelMedium,color=Color(0xFF8DF2CE))
+        }
+    }
 }

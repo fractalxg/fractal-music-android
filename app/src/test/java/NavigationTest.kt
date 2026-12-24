@@ -59,6 +59,10 @@ class NavigationTest {
         ui.onNodeWithText("Fechar").performClick()
         ui.onNodeWithText("Descobrir").performClick()
         ui.onNodeWithText("Fora da sua biblioteca").assertExists()
+        ui.waitUntil(10000){ui.onAllNodesWithText("Disco").fetchSemanticsNodes().isNotEmpty()}
+        ui.onNodeWithText("Disco").performScrollTo().performClick()
+        ui.waitUntil(10000){ui.onAllNodesWithText("Primeira",substring=true).fetchSemanticsNodes().isNotEmpty()}
+        ui.onNodeWithText("Álbum").assertExists()
         ui.onNodeWithText("Fechar").performClick()
     }
 

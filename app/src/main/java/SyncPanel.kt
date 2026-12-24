@@ -38,7 +38,7 @@ import androidx.compose.ui.unit.dp
             Text("Fotos • Wikidata e Wikimedia Commons",style=MaterialTheme.typography.bodySmall)
         if(enabled) QueueStatus(state,"status")
         if(ctx.getSharedPreferences("options",0).getBoolean("art",true)){
-            Text("Capas • Last.fm pelos links do histórico. Para capas ausentes, o MusicBrainz recebe artista e título e o Cover Art Archive fornece a imagem.",style=MaterialTheme.typography.bodySmall)
+            Text("Capas • Last.fm pelos links do histórico. MusicBrainz e Cover Art Archive para álbuns e singles. Se faltar uma capa, iTunes e Deezer podem receber artista e título. Imagens online carregadas sob demanda, com cache em memória.",style=MaterialTheme.typography.bodySmall)
             if(enabled) QueueStatus(state,"covers")
         }
         if(enabled) OutlinedButton({

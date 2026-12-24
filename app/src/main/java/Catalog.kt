@@ -30,10 +30,13 @@ class Catalog(val history:List<Play>,covers:Map<String,*> = emptyMap<String,Stri
         if(covers.isNotEmpty()) for(p in history){
             val ref=p.coverRef()
             val id=covers[ref.coverKey()] as? String ?: continue
-            if(id.matches(mbid)){
-                art.putIfAbsent(ref,archiveCover(id))
-                art.putIfAbsent(p.ref(Kind.SONG),archiveCover(id))
+            val url=when {
+                id.matches(mbid) -> archiveCover(id)
+                artSource(id)!=null -> id
+                else -> continue
             }
+            art.putIfAbsent(ref,url)
+            art.putIfAbsent(p.ref(Kind.SONG),url)
         }
     }
     fun cover(ref:Ref)=art[ref]

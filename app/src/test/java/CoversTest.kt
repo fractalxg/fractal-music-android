@@ -14,6 +14,53 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk=[34])
 class CoversTest {
+    @Test fun reusesOldIdsWithoutNetwork(){
+        val ctx=RuntimeEnvironment.getApplication()
+        val legacy=ctx.getSharedPreferences("coverResolved",0)
+        val key=disc.coverRef().coverKey()
+        legacy.edit().putString(key,album).commit()
+        val worker=TestListenableWorkerBuilder<CoverWorker>(ctx).build().apply {
+            snapshot={listOf(disc)}
+            search={_,_->throw AssertionError("unexpected search")}
+        }
+        runBlocking(Dispatchers.IO){worker.doWork()}
+        assertEquals(album,ctx.getSharedPreferences("coverIds",0).getString(key,null))
+        assertTrue(legacy.all.isEmpty())
+    }
+    @Test fun deezerMatchesOnlyCorrectArtistAndTitle(){
+        val url="https://cdn-images.dzcdn.net/images/cover/abc/250x250.jpg"
+        val data=JsonParser.parseString("""{"data":[{"title":"Example","artist":{"name":"Band"},"album":{"cover_medium":"$url"}}]}""").asJsonObject
+        assertEquals(url,matchArt(song.coverRef(),ArtSource.DEEZER,data))
+        assertNull(matchArt(song.copy(artist="Other").coverRef(),ArtSource.DEEZER,data))
+        assertNull(matchArt(song.copy(title="Example (live)").coverRef(),ArtSource.DEEZER,data))
+        assertNull(artSource("http://cdn-images.dzcdn.net/images/cover/abc"))
+        assertNotEquals(coverIdentity(url),coverIdentity(url.replace("abc","def")))
+    }
+
+    @Test fun gridKeepsThreeLines(){
+        assertEquals(1,mosaicLines(1))
+        assertEquals(2,mosaicLines(2))
+        for(n in listOf(3,8,12,80)) assertEquals(3,mosaicLines(n))
+    }
+
+    @Test fun sourceMissFallsBackWithoutReplacingKnownAlbums(){
+        val ctx=RuntimeEnvironment.getApplication()
+        val url="https://is1-ssl.mzstatic.com/image/thumb/song/100x100bb.jpg"
+        val calls=mutableListOf<Ref>()
+        val worker=TestListenableWorkerBuilder<CoverWorker>(ctx).build().apply {
+            snapshot={listOf(song,disc)}
+            search={_,_->mapOf(disc.coverRef() to album)}
+            alternate={calls.add(it);url}
+        }
+        runBlocking(Dispatchers.IO){
+            worker.doWork()
+            worker.doWork()
+            assertEquals(listOf(song.coverRef()),calls)
+            val catalog=Catalog(listOf(song,disc),ctx.getSharedPreferences("coverIds",0).all)
+            assertEquals(url,catalog.cover(song))
+            assertEquals(archiveCover(album),catalog.cover(disc))
+        }
+    }
     private val single="03345972-d2f8-36bb-b49a-03a9ceccb7a7"
     private val album="1b022e01-4da6-387b-8658-8678046e4cef"
     private val song=Play(10,"Band","Example","","player")
@@ -47,7 +94,7 @@ class CoversTest {
         fun worker()=TestListenableWorkerBuilder<CoverWorker>(ctx).setRunAttemptCount(0).build().apply {
             snapshot={db.library().snapshot()}
             search={refs,_ -> assertEquals(2,refs.size); refs.associateWith { ref -> calls.add(ref); if(ref.kind==Kind.ALBUM) album else single }}
-            download={true}
+            alternate={null}
         }
         runBlocking(Dispatchers.IO){
             db.library().save(rows)
@@ -70,25 +117,22 @@ class CoversTest {
         }
     }
 
-    @Test fun partialDownloadKeepsSuccessfulImageAndRetriesWithoutNewSearch(){
+    @Test fun fallbackStoresOnlyMatchedLinks(){
         val ctx=RuntimeEnvironment.getApplication()
-        val rows=listOf(song,disc)
-        fun worker()=TestListenableWorkerBuilder<CoverWorker>(ctx).setRunAttemptCount(0).build().apply {
-            snapshot={rows}
-            enqueueNext={assertEquals(0L,it)}
-            search={_,_->mapOf(song.coverRef() to single,disc.coverRef() to album)}
-            download={url->if(url==archiveCover(single)) throw java.io.IOException() else true}
+        val url="https://is1-ssl.mzstatic.com/image/thumb/album/100x100bb.jpg"
+        val data=JsonParser.parseString("""{"results":[{"artistName":"Band","trackName":"Example","artworkUrl100":"$url"}]}""").asJsonObject
+        assertEquals(url,matchArt(song.coverRef(),ArtSource.APPLE,data))
+        assertNull(matchArt(disc.coverRef(),ArtSource.APPLE,data))
+        assertNull(artSource("https://is1.mzstatic.com.example.org/file"))
+        val worker=TestListenableWorkerBuilder<CoverWorker>(ctx).build().apply {
+            snapshot={listOf(song)}
+            search={_,_->throw Throttled()}
+            alternate={url}
         }
         runBlocking(Dispatchers.IO){
-            worker().doWork()
-            val cache=ctx.getSharedPreferences("coverIds",0)
-            assertEquals(album,cache.getString(disc.coverRef().coverKey(),null))
-            assertFalse(cache.contains(song.coverRef().coverKey()))
-            worker().apply {
-                search={_,_->error("duplicate search")}
-                download={true}
-            }.doWork()
-            assertEquals(single,cache.getString(song.coverRef().coverKey(),null))
+            worker.doWork()
+            val catalog=Catalog(listOf(song),ctx.getSharedPreferences("coverIds",0).all)
+            assertEquals(url,catalog.cover(song))
         }
     }
 }

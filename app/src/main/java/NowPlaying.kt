@@ -1,6 +1,5 @@
 package io.github.fractalxg.music
 
-import coil.imageLoader
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -39,13 +38,14 @@ fun NowPlaying(catalog:Catalog,colors:Boolean=true,settings:()->Unit){
             else -> "Meta do scrobble · ${clock(live.goal)}"
         }
     }
+    var tintFromArt by remember(live.play,colors,LoadImages.current,catalog.cover(live.play)){mutableStateOf(Color(0xFF173A39))}
     val shape=RoundedCornerShape(20.dp)
     Column(Modifier.fillMaxWidth().clip(shape)
-        .background(Brush.linearGradient(listOf(coverTone(if(colors && LoadImages.current) catalog.cover(live.play) else null),Color(0xFF1A2237))))
+        .background(Brush.linearGradient(listOf(tintFromArt,Color(0xFF1A2237))))
         .border(1.dp,Color.White.copy(alpha=.09f),shape).padding(14.dp),
         verticalArrangement=Arrangement.spacedBy(9.dp)){
         Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(13.dp)){
-            Artwork(live.play.ref(Kind.SONG),catalog.cover(live.play),72.dp)
+            Artwork(live.play.coverRef(),catalog.cover(live.play),72.dp,onBitmap=if(colors) { bmp -> tintFromArt=coverTone(bmp) } else null)
             Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(2.dp)){
                 Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(6.dp)){
                     Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(2.dp)){
@@ -73,26 +73,15 @@ fun NowPlaying(catalog:Catalog,colors:Boolean=true,settings:()->Unit){
     }
 }
 
-@Composable private fun coverTone(url:String?):Color {
-    val ctx=androidx.compose.ui.platform.LocalContext.current
-    val fallback=Color(0xFF173A39)
-    val tone by produceState(fallback,url){
-        value=fallback
-        if(url!=null) value=kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO){
-            val request=coil.request.ImageRequest.Builder(ctx).data(url).allowHardware(false).size(72).build()
-            val bmp=(ctx.imageLoader.execute(request).drawable as? android.graphics.drawable.BitmapDrawable)?.bitmap
-                ?: return@withContext fallback
-            var red=0
-            var green=0
-            var blue=0
-            for(i in 0..7) for(j in 0..7){
-                val pixel=bmp.getPixel(i*bmp.width/8,j*bmp.height/8)
-                red+=android.graphics.Color.red(pixel)
-                green+=android.graphics.Color.green(pixel)
-                blue+=android.graphics.Color.blue(pixel)
-            }
-            Color(14+red/200,14+green/200,14+blue/200)
-        }
+private fun coverTone(bmp:android.graphics.Bitmap):Color {
+    var red=0
+    var green=0
+    var blue=0
+    for(i in 0..7) for(j in 0..7){
+        val pixel=bmp.getPixel(i*bmp.width/8,j*bmp.height/8)
+        red+=android.graphics.Color.red(pixel)
+        green+=android.graphics.Color.green(pixel)
+        blue+=android.graphics.Color.blue(pixel)
     }
-    return tone
+    return Color(14+red/200,14+green/200,14+blue/200)
 }

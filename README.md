@@ -2,7 +2,7 @@
 
 Acompanhe o que você ouve no Android, importe seu histórico do Last.fm e descubra como seus hábitos musicais mudam ao longo do tempo. O Fractal Music registra as escutas no aparelho e calcula as estatísticas localmente. Você pode começar sem conta, assinatura ou chave de API.
 
-**Android 8.0 ou superior** · [Baixar o APK mais recente](https://github.com/fractalxg/fractal-music-android/releases/latest) · [Notas da v1.0.1](https://github.com/fractalxg/fractal-music-android/releases/tag/v1.0.1) · [Testes no GitHub Actions](https://github.com/fractalxg/fractal-music-android/actions)
+**Android 8.0 ou superior** · [Baixar o APK mais recente](https://github.com/fractalxg/fractal-music-android/releases/latest) · [Notas da v1.0.2](https://github.com/fractalxg/fractal-music-android/releases/tag/v1.0.2) · [Testes no GitHub Actions](https://github.com/fractalxg/fractal-music-android/actions)
 
 [Funções por aba](#onde-encontrar-cada-função) · [Backup](#importação-e-backup) · [Privacidade](#privacidade-e-serviços-online) · [Tecnologias](#tecnologias) · [Testes](#testes-automatizados)
 
@@ -49,7 +49,7 @@ O filtro é compartilhado entre **Início**, **Rankings**, **Análises** e **His
 
 **Seu ritmo** mostra músicas e álbuns distintos, média diária, sequência, tempo estimado e dias ativos. A média inclui dias sem escutas. O tempo estimado soma a duração integral informada pelo player e usa 3min30 quando ela é desconhecida. Uma faixa registrada pode ter sido ouvida apenas em parte.
 
-O **mosaico de capas** agrupa imagens iguais e ordena as capas disponíveis pelo número de reproduções no período. Empates usam a escuta mais recente e depois a URL. Toque numa capa para abrir o álbum ou a faixa. Novas escutas e imagens recuperadas podem alterar a ordem.
+O **mosaico de capas** usa até três linhas e agrupa imagens iguais e ordena as capas disponíveis pelo número de reproduções no período. Empates usam a escuta mais recente e depois a URL. Toque numa capa para abrir o álbum ou a faixa. Novas escutas e imagens recuperadas podem alterar a ordem.
 
 ### Análises e recordes
 
@@ -69,7 +69,7 @@ No perfil do artista, veja as faixas mais ouvidas, a discografia presente na bib
 
 ### Descobrir e Retrospectiva
 
-**Início → Descobrir** sugere artistas da biblioteca com base nos gêneros do período, álbuns para revisitar e faixas que você não ouve há pelo menos 90 dias. Há uma seleção offline para alguns estilos. **Buscar sugestões** consulta o MusicBrainz pelo gênero escolhido e procura artistas e álbuns fora da biblioteca. Os atalhos abrem buscas no Spotify, YouTube Music ou Deezer.
+**Início → Descobrir** sugere artistas da biblioteca com base nos gêneros do período, álbuns para revisitar e faixas que você não ouve há pelo menos 90 dias. Os cards mostram o retrato do artista ou uma capa disponível, com acesso ao perfil dos itens da biblioteca. Há uma seleção offline para alguns estilos. **Buscar sugestões** consulta o MusicBrainz pelo gênero escolhido e procura artistas e álbuns fora da biblioteca. Os atalhos abrem buscas no Spotify, YouTube Music ou Deezer.
 
 **Início → Retrospectiva** tem seus próprios controles de semana, mês e ano. A semana começa na segunda-feira. Use **Anterior** para rever períodos passados e **Reproduzir** para iniciar a apresentação animada. Os cards mostram destaques, um perfil musical baseado nas repetições e na concentração das escutas e uma comparação com o ano anterior. **Compartilhar card** abre o menu do Android com a imagem atual em PNG.
 
@@ -104,9 +104,12 @@ O registro de escutas, os rankings e as análises funcionam localmente. O app co
 | Last.fm | Carrega as capas pelos links disponíveis no JSON importado. |
 | [MusicBrainz](https://musicbrainz.org/doc/Genre) | Consulta nomes ou identificadores de artistas, gêneros e títulos de álbuns ou faixas sem capa. A busca de novidades usa o gênero selecionado. |
 | Cover Art Archive | Fornece a capa frontal quando existe uma correspondência única. Para faixas sem álbum, o app procura um single pelo título. |
+| iTunes Search e Deezer | Alternativas para capas ausentes ou com falha. Recebem artista e título. O app compara os dados antes de usar a imagem. |
 | Wikidata e Wikimedia Commons | Localizam fotos de artistas e seus créditos. O Wikidata também fornece o vínculo para a biografia. |
 | Wikipédia em português | Fornece o trecho biográfico sob demanda. |
 | GitHub Releases | Informa a versão publicada e hospeda o APK assinado. |
+
+A fila salva identificadores ou links. O app carrega as imagens online sob demanda e usa cache em memória. Após fechar o processo ou liberar memória, poderá ser necessário transferir a imagem de novo. Fotos escolhidas manualmente continuam salvas no aparelho.
 
 As consultas de metadados não enviam horários nem contagens de escutas. Em **Ajustes**, você pode desligar **Carregar imagens online** e pausar **Pesquisa em segundo plano** separadamente.
 
@@ -126,7 +129,7 @@ Na versão de produção, o app consulta o GitHub ao abrir. Você também pode u
 
 ## Tecnologias
 
-O Fractal Music é um app Android nativo. O próprio aparelho mantém o banco, registra as escutas e calcula as estatísticas. A instalação não exige servidor próprio. As versões abaixo correspondem à [configuração do módulo Android](app/build.gradle.kts) na v1.0.1.
+O Fractal Music é um app Android nativo. O próprio aparelho mantém o banco, registra as escutas e calcula as estatísticas. A instalação não exige servidor próprio. As versões abaixo correspondem à [configuração do módulo Android](app/build.gradle.kts) na v1.0.2.
 
 | Área | Tecnologia | Uso no app |
 | --- | --- | --- |

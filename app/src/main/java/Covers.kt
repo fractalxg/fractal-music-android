@@ -4,9 +4,6 @@ import android.content.Context
 import android.net.Uri
 import android.os.SystemClock
 import androidx.work.*
-import coil.imageLoader
-import coil.network.HttpException
-import coil.request.*
 import com.google.gson.JsonObject
 import kotlinx.coroutines.*
 import java.util.concurrent.TimeUnit
@@ -17,6 +14,7 @@ fun archiveCover(id:String)="$BASE$id/front-250"
 fun Ref.coverKey()="${kind.name}:${artist.length}:$artist$name"
 fun Play.coverRef()=ref(if(album.isBlank()) Kind.SONG else Kind.ALBUM)
 fun coverIdentity(url:String)=if(url.startsWith(BASE)) url.removePrefix(BASE).substringBefore('/')
+    else if(url.contains(".mzstatic.com/") || url.contains(".dzcdn.net/")) url.substringBefore('?')
     else url.substringAfterLast('/').substringBefore('.')
 
 fun releaseId(ref:Ref,data:JsonObject,artistId:String?):String? {
@@ -83,27 +81,24 @@ class CoverWorker(context:Context,params:WorkerParameters):CoroutineWorker(conte
     internal var enqueueNext:(Long)->Unit={ctx.scheduleCovers(true,it)}
     internal var snapshot:()->List<Play> = { MusicDb.get(ctx).library().snapshot() }
     internal var search:suspend (List<Ref>,Catalog)->Map<Ref,String?> = ::searchReleases
-    internal var download:suspend (String)->Boolean={url ->
-        val result=ctx.imageLoader.execute(ImageRequest.Builder(ctx).data(url).size(250)
-            .addHeader("User-Agent","FractalMusic/${BuildConfig.VERSION_NAME} (https://github.com/fractalxg/fractal-music-android)").build())
-        if(result is ErrorResult){
-            val error=result.throwable
-            val response=(error as? HttpException)?.response
-            if(response?.code==429 || response?.code==503)
-                throw Throttled(response.header("Retry-After")?.toLongOrNull() ?: 30)
-            if(response?.code!=404) throw error
-            false
-        } else true
-    }
+    internal var alternate:suspend (Ref)->String?={alternativeArt(it)}
     override suspend fun doWork():Result=withContext(Dispatchers.IO){
         if(!ctx.coversEnabled()) return@withContext Result.success()
         val cache=ctx.getSharedPreferences("coverIds",0)
         val misses=ctx.getSharedPreferences("coverMisses",0)
         val errors=ctx.getSharedPreferences("coverErrors",0)
+        // Older builds kept a second copy of the MusicBrainz IDs while fetching images.
+        val legacy=ctx.getSharedPreferences("coverResolved",0)
+        if(legacy.all.isNotEmpty()){
+            val migrated=cache.edit()
+            for((key,id) in legacy.all){
+                if(id is String && id.matches(mbid) && !cache.contains(key)) migrated.putString(key,id)
+            }
+            if(migrated.commit()) legacy.edit().clear().apply()
+        }
         val rows=snapshot()
         val catalog=Catalog(rows,cache.all)
         val pending=missingCovers(rows,catalog,misses.all.keys)
-        val resolved=ctx.getSharedPreferences("coverResolved",0)
         val batch=pending.sortedBy { errors.getInt(it.coverKey(),0) }.take(24)
         val start=SystemClock.elapsedRealtime()
         var done=0
@@ -111,66 +106,49 @@ class CoverWorker(context:Context,params:WorkerParameters):CoroutineWorker(conte
         fun status(text:String,active:Boolean=false){
             ctx.syncPrefs().progress("covers",text,if(active) done else -1,batch.size)
         }
-        fun failed(ref:Ref){
-            val key=ref.coverKey()
-            errors.edit().putInt(key,errors.getInt(key,0)+1).apply()
-        }
         for(group in batch.chunked(6)){
             if(!ctx.coversEnabled() || isStopped) return@withContext Result.success()
             if(SystemClock.elapsedRealtime()-start>180000L) break
-            val unknown=group.filterNot { resolved.contains(it.coverKey()) }
-            if(unknown.isNotEmpty()){
-                status("MusicBrainz • ${pending.size-done} capas pendentes",true)
-                try {
-                    val ids=search(unknown,catalog)
-                    for(ref in unknown){
-                        val id=ids[ref]
-                        if(id!=null && id.matches(mbid)) resolved.edit().putString(ref.coverKey(),id).apply()
-                        else {
-                            misses.edit().putBoolean(ref.coverKey(),true).apply()
-                            done++
-                        }
-                    }
+            status("MusicBrainz • ${pending.size-done} capas pendentes",true)
+            var primaryError=false
+            val ids=try {
+                search(group,catalog)
+            } catch(e:CancellationException){throw e}
+            catch(e:Exception){
+                primaryError=true
+                wait=(e as? Throttled)?.seconds ?: 30
+                ctx.audit("cover","MusicBrainz indisponível • consultando outras fontes")
+                emptyMap()
+            }
+            val saved=cache.edit()
+            for(ref in group){
+                if(!ctx.coversEnabled() || isStopped) return@withContext Result.success()
+                val key=ref.coverKey()
+                val id=ids[ref]?.takeIf { it.matches(mbid) }
+                var temporary=primaryError
+                val link=id ?: try {
+                    status("iTunes / Deezer • ${pending.size-done} capas pendentes",true)
+                    alternate(ref)?.takeIf { artSource(it)!=null }
                 } catch(e:CancellationException){throw e}
                 catch(e:Exception){
-                    ctx.audit("cover",if(e is Throttled)"MusicBrainz ocupado" else "Consulta indisponível")
-                    unknown.forEach(::failed)
-                    wait=(e as? Throttled)?.seconds ?: 30
-                    break
+                    temporary=true
+                    wait=maxOf(wait,(e as? Throttled)?.seconds ?: 30)
+                    ctx.audit("cover","Fonte alternativa indisponível")
+                    null
                 }
-            }
-            for(chunk in group.filter { resolved.contains(it.coverKey()) }.chunked(3)){
-                if(!ctx.coversEnabled() || isStopped) return@withContext Result.success()
-                status("Cover Art Archive • ${pending.size-done} capas pendentes",true)
-                val results=chunk.map { ref -> async {
-                    val id=resolved.getString(ref.coverKey(),null)!!
-                    val result=try { kotlin.Result.success(download(archiveCover(id))) }
-                        catch(e:CancellationException){throw e}
-                        catch(e:Exception){kotlin.Result.failure<Boolean>(e)}
-                    Triple(ref,id,result)
-                } }.awaitAll()
-                val saved=cache.edit()
-                for((ref,id,result) in results){
-                    val key=ref.coverKey()
-                    val error=result.exceptionOrNull()
-                    if(error!=null){
-                        ctx.audit("cover",if(error is Throttled)"Arquivo de capas ocupado" else "Erro no download")
-                        failed(ref)
-                        if(error is Throttled) wait=maxOf(wait,error.seconds)
-                        else if(errors.getInt(key,0)>=4){
-                            misses.edit().putBoolean(key,true).apply()
-                            done++
-                        }
+                if(link!=null) saved.putString(key,link)
+                else if(temporary){
+                    val failures=errors.getInt(key,0)+1
+                    if(failures<4){
+                        errors.edit().putInt(key,failures).apply()
                         continue
                     }
-                    if(result.getOrThrow()) saved.putString(key,id)
-                    else misses.edit().putBoolean(key,true).apply()
-                    errors.edit().remove(key).apply()
-                    done++
-                }
-                saved.commit()
-                if(wait>0) break
+                    misses.edit().putBoolean(key,true).apply()
+                } else misses.edit().putBoolean(key,true).apply()
+                errors.edit().remove(key).apply()
+                done++
             }
+            saved.commit()
             if(wait>0) break
         }
         if(done==pending.size) status("Busca de capas concluída")

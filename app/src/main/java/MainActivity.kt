@@ -32,9 +32,10 @@ private val night=Color(0xFF101419)
 class MainActivity:ComponentActivity(){
     override fun onCreate(state:Bundle?){
         super.onCreate(state)
-        val restart=!syncPrefs().getBoolean("batch044",false)
+        val restart=!syncPrefs().getBoolean("batch102",false)
+        if(restart) getSharedPreferences("coverMisses",0).edit().clear().apply()
         scheduleMetadata(restart=restart)
-        if(restart) syncPrefs().edit().putBoolean("batch044",true).apply()
+        if(restart) syncPrefs().edit().putBoolean("batch102",true).apply()
         setContent {
             MaterialTheme(colorScheme=darkColorScheme(primary=mint,background=night)){
                 Surface(Modifier.fillMaxSize()){ Dashboard() }
