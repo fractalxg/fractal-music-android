@@ -66,7 +66,17 @@ class DeviceTest {
             ui.onNodeWithText("Retrospectiva").performClick()
             ui.waitUntil(20000){ui.onAllNodesWithContentDescription("Arte da retrospectiva").fetchSemanticsNodes().isNotEmpty()}
             ui.onNodeWithContentDescription("Arte da retrospectiva").assertIsDisplayed()
+            fun checkLayout(){
+                val art=ui.onNodeWithContentDescription("Arte da retrospectiva").fetchSemanticsNode().boundsInRoot
+                val copy=ui.onNodeWithTag("story-copy").fetchSemanticsNode().boundsInRoot
+                Assert.assertTrue(art.height>0 && art.bottom<=copy.top)
+            }
+            checkLayout()
             capture("retrospectiva")
+            ui.onNodeWithText("Avançar").performScrollTo().performClick()
+            ui.waitUntil(20000){ui.onAllNodesWithContentDescription("Arte da retrospectiva").fetchSemanticsNodes().isNotEmpty()}
+            checkLayout()
+            capture("artista")
             ui.onNodeWithText("Fechar").performClick()
             ui.onNodeWithTag("feed").performScrollToNode(hasTestTag("cover-wall"))
             ui.onNodeWithTag("cover-wall").performScrollTo()
@@ -82,7 +92,7 @@ class DeviceTest {
             ui.onNodeWithTag("feed").performScrollToIndex(0)
             val sample=Bitmap.createBitmap(100,100,Bitmap.Config.ARGB_8888)
             sample.eraseColor(android.graphics.Color.MAGENTA)
-            val share=cardIntent(ctx,"01/01/26",Slide("Teste","Exemplo","Card"),collage(listOf(sample)))
+            val share=cardIntent(ctx,"01/01/26",Slide("Teste","Exemplo","Card"),listOf(sample))
             val uri=share.getParcelableExtra(android.content.Intent.EXTRA_STREAM,android.net.Uri::class.java)!!
             val exported=ctx.contentResolver.openInputStream(uri)!!.use {android.graphics.BitmapFactory.decodeStream(it)}
             Assert.assertEquals(android.graphics.Color.MAGENTA,exported.getPixel(540,400))

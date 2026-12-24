@@ -3,10 +3,6 @@ package io.github.fractalxg.music
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.drawable.BitmapDrawable
-import android.graphics.Canvas
-import android.graphics.Paint
-import android.graphics.Rect
-import android.graphics.RectF
 import coil.imageLoader
 import coil.request.ImageRequest
 import kotlinx.coroutines.*
@@ -55,14 +51,25 @@ private suspend fun Context.storyBitmap(item:StoryImage,size:Int):Bitmap? {
             .allowHardware(false).addHeader("User-Agent","FractalMusic/${BuildConfig.VERSION_NAME} (https://github.com/fractalxg/fractal-music-android)").build()
         return (imageLoader.execute(request).drawable as? BitmapDrawable)?.bitmap
     }
-    item.model?.let { model -> load(model)?.let { return it } }
+    item.model?.let { model ->
+        if(model is String){
+            val larger=when {
+                validCover(model) -> model.replace(Regex("/i/u/[^/]+/"),"/i/u/500x500/")
+                model.startsWith("https://coverartarchive.org/") -> model.replace("/front-250","/front-500")
+                artSource(model)==ArtSource.APPLE -> model.replace("100x100bb","600x600bb")
+                else -> model
+            }
+            if(larger!=model) load(larger)?.let { return it }
+        }
+        load(model)?.let { return it }
+    }
     if(item.ref.kind==Kind.ARTIST || !coversEnabled()) return null
     val excluded=setOfNotNull(artSource(item.model.toString()))
     val url=alternativeArt(item.ref,excluded) ?: return null
     return load(url)
 }
 
-internal suspend fun Context.loadStoryArt(items:List<StoryImage>,single:Boolean,show:(Bitmap)->Unit){
+internal suspend fun Context.loadStoryArt(items:List<StoryImage>,single:Boolean,show:(List<Bitmap>)->Unit){
     suspend fun read(item:StoryImage)=try {
         withTimeoutOrNull(6000){withContext(Dispatchers.IO){storyBitmap(item,if(single) 560 else 320)}}
     } catch(e:CancellationException){throw e}
@@ -70,7 +77,7 @@ internal suspend fun Context.loadStoryArt(items:List<StoryImage>,single:Boolean,
     if(single){
         for(item in items.take(3)){
             val bmp=read(item) ?: continue
-            show(collage(listOf(bmp)))
+            show(listOf(bmp))
             break
         }
     } else coroutineScope {
@@ -79,32 +86,7 @@ internal suspend fun Context.loadStoryArt(items:List<StoryImage>,single:Boolean,
         items.forEachIndexed {i,item->launch {
             val bitmap=limit.withPermit { read(item) } ?: return@launch
             slots[i]=bitmap
-            show(collage(slots.filterNotNull()))
+            show(slots.filterNotNull())
         }}
     }
-}
-
-// The same center crops and spacing are used on screen and in the shared PNG.
-internal fun collage(images:List<Bitmap>):Bitmap {
-    require(images.size in 1..8)
-    val rows=if(images.size>4) 2 else 1
-    val columns=(images.size+rows-1)/rows
-    val side=if(columns<=2) 448 else 224
-    val stride=side+10
-    val out=Bitmap.createBitmap(columns*stride-10,rows*stride-10,Bitmap.Config.ARGB_8888)
-    val canvas=Canvas(out)
-    val paint=Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG)
-    images.forEachIndexed {i,b->
-        val crop=minOf(b.width,b.height)
-        val x=(b.width-crop)/2
-        val y=(b.height-crop)/2
-        val left=(i%columns)*stride+if(i>=columns && images.size%2!=0) stride/2 else 0
-        val top=i/columns*stride
-        val dst=RectF(left.toFloat(),top.toFloat(),(left+side).toFloat(),(top+side).toFloat())
-        canvas.save()
-        canvas.clipPath(android.graphics.Path().apply {addRoundRect(dst,16f,16f,android.graphics.Path.Direction.CW)})
-        canvas.drawBitmap(b,Rect(x,y,x+crop,y+crop),dst,paint)
-        canvas.restore()
-    }
-    return out
 }

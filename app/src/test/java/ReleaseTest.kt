@@ -5,6 +5,14 @@ import org.junit.Test
 import java.time.*
 
 class ReleaseTest {
+    @Test fun periodGenreSelectsStoryDesign(){
+        val songs=listOf(entry(date),entry(date.minusDays(1)),entry(date.minusDays(5),"B"))
+        val story=recap(songs,mapOf("A" to "Trap","B" to "Rock"),date,1,0,zone)
+        assertEquals("trap",story.genre)
+        assertEquals(StoryPalette.BASS,palette(story.genre))
+        assertNotEquals(palette("rock"),palette("pop"))
+        assertEquals(StoryPalette.NIGHT,palette(""))
+    }
     @Test fun selectsArtForEachStoryAndPeriod(){
         fun play(a:String,d:Long,digit:String)=entry(date.minusDays(d),a).copy(
             cover="https://lastfm-img.freetls.fastly.net/i/u/300x300/"+digit.repeat(32)+".jpg")
