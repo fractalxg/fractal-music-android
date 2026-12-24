@@ -37,7 +37,30 @@ class DeviceTest {
         } finally { image.recycle() }
     }
 
+    private fun checkSharedEdges(){
+        val stats=statistics(emptyList(),7,java.time.LocalDate.now(),java.time.ZoneOffset.UTC)
+        val tiles=List(15){Tile("cover-$it",Ref(Kind.ALBUM,"Grupo","Álbum $it"),1,0)}
+        val cover=Bitmap.createBitmap(30,30,Bitmap.Config.ARGB_8888)
+        cover.eraseColor(android.graphics.Color.RED)
+        for(enabled in listOf(true,false)){
+            val home=snapshotOfWall("ÚLTIMOS 7 DIAS",stats,tiles,0,WallSettings(3,5,0),enabled)
+            for(format in listOf(null)+CardFormat.entries){
+                val image=homeImage(home,List(15){cover},format)
+                try {
+                    Assert.assertTrue(android.graphics.Color.green(image.getPixel(0,0))>200)
+                    for(x in 0 until image.width step 11)
+                        Assert.assertEquals(android.graphics.Color.RED,image.getPixel(x,image.height-1))
+                    Assert.assertEquals(android.graphics.Color.RED,image.getPixel(image.width-1,image.height-1))
+                    val y=if(format==CardFormat.DESKTOP) 5 else 330
+                    Assert.assertEquals(enabled,image.getPixel(image.width-1,y)==0xff1c232c.toInt())
+                } finally { image.recycle() }
+            }
+        }
+        cover.recycle()
+    }
+
     @Test fun navigate(){
+        checkSharedEdges()
         check(ctx.packageName.endsWith(".debug"))
         val db=MusicDb.get(ctx).library()
         check(db.latestPlay()==null) { "Use um emulador descartável sem dados." }
@@ -85,7 +108,7 @@ class DeviceTest {
             capture("mural")
             ui.onNodeWithTag("feed").performScrollToIndex(0)
             ui.onNodeWithContentDescription("Compartilhar resumo e mural").performClick()
-            ui.waitUntil(20000){ui.onAllNodesWithText("PNG · 1280 × 1056 px").fetchSemanticsNodes().isNotEmpty()}
+            ui.waitUntil(20000){ui.onAllNodesWithText("PNG · 1280 × 1376 px").fetchSemanticsNodes().isNotEmpty()}
             ui.onNodeWithContentDescription("Prévia do cartão").performScrollTo()
             capture("compartilhar")
             ui.onNodeWithText("Celular · Stories 9:16").performScrollTo().performClick()

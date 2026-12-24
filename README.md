@@ -2,7 +2,7 @@
 
 Acompanhe o que você ouve no Android, importe seu histórico do Last.fm e descubra como seus hábitos musicais mudam ao longo do tempo. O Fractal Music registra as escutas no aparelho e calcula as estatísticas localmente. Você pode começar sem conta, assinatura ou chave de API.
 
-**Android 8.0 ou superior** · [Baixar o APK mais recente](https://github.com/fractalxg/fractal-music-android/releases/latest) · [Notas da v1.0.8](https://github.com/fractalxg/fractal-music-android/releases/tag/v1.0.8) · [Testes no GitHub Actions](https://github.com/fractalxg/fractal-music-android/actions)
+**Android 8.0 ou superior** · [Baixar o APK mais recente](https://github.com/fractalxg/fractal-music-android/releases/latest) · [Notas da v1.0.9](https://github.com/fractalxg/fractal-music-android/releases/tag/v1.0.9) · [Testes no GitHub Actions](https://github.com/fractalxg/fractal-music-android/actions)
 
 [Funções por aba](#onde-encontrar-cada-função) · [Backup](#importação-e-backup) · [Privacidade](#privacidade-e-serviços-online) · [Tecnologias](#tecnologias) · [Testes](#testes-automatizados)
 
@@ -57,7 +57,7 @@ Em **Ajustes → Personalizar início → Configurar mural**, defina de 1 a 5 li
 
 Toque no ícone de compartilhamento dentro do cartão de período. A prévia reúne o período, o total de reproduções, a quantidade de artistas e as capas da área visível do mural. Para uma composição com 15 capas, configure 5 colunas, até 3 linhas e limite de pelo menos 15. O período precisa ter 15 imagens distintas disponíveis.
 
-Escolha **Original** para manter a proporção do cartão com as capas ou **Celular**, **Computador** ou **Feed** para encaixar a composição sem cortes. Se o mural estiver desativado ou não houver capas, só o resumo será exportado. O envio exige selecionar um destino no menu do Android.
+Escolha **Original** para manter a proporção do cartão com as capas ou **Celular**, **Computador** ou **Feed** para reorganizar as capas de ponta a ponta. O período fica no topo. As imagens recebem um recorte central proporcional para preencher o espaço restante. Se **Seu ritmo** estiver ativo no Início, suas estatísticas também entram no PNG. Se o mural estiver desativado ou não houver capas, só o resumo será exportado. O envio exige selecionar um destino no menu do Android.
 
 ### Análises e recordes
 
@@ -145,7 +145,7 @@ Na versão de produção, o app consulta o GitHub ao abrir. Você também pode u
 
 ## Tecnologias
 
-O Fractal Music é um app Android nativo. O próprio aparelho mantém o banco, registra as escutas e calcula as estatísticas. A instalação não exige servidor próprio. As versões abaixo correspondem à [configuração do módulo Android](app/build.gradle.kts) na v1.0.8.
+O Fractal Music é um app Android nativo. O próprio aparelho mantém o banco, registra as escutas e calcula as estatísticas. A instalação não exige servidor próprio. As versões abaixo correspondem à [configuração do módulo Android](app/build.gradle.kts) na v1.0.9.
 
 | Área | Tecnologia | Uso no app |
 | --- | --- | --- |

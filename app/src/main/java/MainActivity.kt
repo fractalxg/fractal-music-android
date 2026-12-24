@@ -215,8 +215,8 @@ class MainActivity:ComponentActivity(){
                             Text("reproduções  /  "+stats.artists+" artistas",color=night)
                         }
                         IconButton({
-                            sharing=snapshotOfWall(periodLabel,stats,tiles,grid.firstVisibleItemIndex,wall)
-                        },Modifier.align(androidx.compose.ui.Alignment.TopEnd).padding(6.dp),enabled=rows.isNotEmpty()){
+                            sharing=snapshotOfWall(periodLabel,stats,tiles,grid.firstVisibleItemIndex,wall,flags["summary"]!=false)
+                        },Modifier.align(androidx.compose.ui.Alignment.CenterEnd).padding(6.dp),enabled=rows.isNotEmpty()){
                             Icon(Icons.Filled.Share,"Compartilhar resumo e mural",tint=night)
                         }
                     }

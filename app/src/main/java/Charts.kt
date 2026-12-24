@@ -32,14 +32,24 @@ private val monthFmt=DateTimeFormatter.ofPattern("MMMM yyyy",br)
     }
 }
 
+internal data class Rhythm(val metrics:List<Pair<String,Any>>,val record:String?,val comparison:String?)
+internal fun rhythm(s:Stats):Rhythm {
+    val minutes=estimatedMinutes(s.rows)
+    val metrics=listOf("Músicas" to s.tracks,"Álbuns" to s.albums,
+        "Média diária" to "%.1f".format(br,s.rows.size.toDouble()/s.span.coerceAtLeast(1)),
+        "Sequência" to "${s.streak} dias", "Tempo estimado" to "${minutes/60}h ${minutes%60}min",
+        "Dias ativos" to s.daily.size)
+    val record=s.daily.maxByOrNull { it.value }?.let { "Recorde no período • ${it.value} em ${it.key.format(dateFmt)}" }
+    val comparison=s.previous?.let { old ->
+        val delta=if(old>0) "%+.1f%%".format(br,(s.rows.size-old)*100.0/old) else "Sem base percentual"
+        "$delta • $old no período anterior"
+    }
+    return Rhythm(metrics,record,comparison)
+}
+
 @Composable fun Summary(s:Stats){
-    val record=s.daily.maxByOrNull { it.value }
-    val minutes=remember(s){estimatedMinutes(s.rows)}
+    val (metrics,record,comparison)=remember(s){rhythm(s)}
     Panel("Seu ritmo"){
-        val metrics=listOf("Músicas" to s.tracks,"Álbuns" to s.albums,
-            "Média diária" to "%.1f".format(br,s.rows.size.toDouble()/s.span.coerceAtLeast(1)),
-            "Sequência" to "${s.streak} dias", "Tempo estimado" to "${minutes/60}h ${minutes%60}min",
-            "Dias ativos" to s.daily.size)
         metrics.chunked(2).forEach { pair ->
             Row { pair.forEach { (label,n) ->
                 Column(Modifier.weight(1f)){
@@ -49,11 +59,8 @@ private val monthFmt=DateTimeFormatter.ofPattern("MMMM yyyy",br)
             } }
         }
         HorizontalDivider()
-        if(record!=null) Text("Recorde no período • ${record.value} em ${record.key.format(dateFmt)}")
-        s.previous?.let { old ->
-            val delta=if(old>0) "%+.1f%%".format(br,(s.rows.size-old)*100.0/old) else "Sem base percentual"
-            Text("$delta • $old no período anterior",color=blue)
-        }
+        record?.let { Text(it) }
+        comparison?.let { Text(it,color=blue) }
         Text("Duração das faixas do player ou 3min30 quando desconhecida. A sequência vai até o fim do período ou a véspera.",fontSize=12.sp,color=Color.LightGray)
     }
 }
